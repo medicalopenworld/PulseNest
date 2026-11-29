@@ -31063,3 +31063,4 @@ salvo este bloque.
 - **Pendiente de Alex:** pasar el backup al disco externo; las decisiones del punto 4 del backlog; las tres
   correcciones de la sesión de evidencias en `docs/` siguen sin aplicar.
 - **Commits:** ver la línea siguiente del log.
+- **Commits (29-nov, locales, sin subir):** PulseNest `3969b0a`; librería `f2a1dc6` (rationale §18).
