@@ -30908,3 +30908,158 @@ salvo este bloque.
   adultos, sin demostrarlo (cuatro niveles, dos decimales, interpolado).
 - **Pendiente:** leer las otras seis curvas y los niveles 70-84 y 96-99; probar a inyectar una R arbitraria.
 - **Commits (28-nov, locales, sin subir):** PulseNest `8e76c74` (informe y experimento de R por armónicos, tablas del MS100, backlog, log); librería `3ce6012` (rationale §17 y §18).
+
+### 2026-11-28 (cont.) — Pendientes de la curva R y del MS100, apuntados en el backlog `[desarrollo]`
+- Subidos a GitHub los commits locales: PulseNest hasta `bf9509f`, librería hasta `3ce6012` (la línea anterior «sin
+  subir» queda superada).
+- Alex ve dos pendientes (¿la curva R debe dejar de ser recta?; completar la tabla «R Value» del MS100) y pregunta si
+  hay más. Añadidos: el origen del factor 1,045 entre la R de la librería y la del simulador; inyectar una R
+  arbitraria con «R-Value Set»; qué ajuste de SUBJ08+09 es el bueno (pendiente 39,1 o 34,9).
+- **Orden (lo elige Claude, por encargo de Alex), en `BACKLOG.md`:** 1) recta o curva y pendiente arriba, con los
+  datos que ya hay; 2) inyectar R con el MS100; 3) completar la tabla (96-99 % primero); 4) decisiones de Alex;
+  5) otros 3-5 adultos; 6) dedo de Alex en el sensor adulto del N17; 7) próxima campaña; 8) espectrómetro.
+- **Alex sobre el punto 6:** lo intentará en la próxima visita al hospital, sin garantía: la sonda es desechable (se
+  gasta al menos una) y hace falta una pantalla libre. No planificar nada que dependa de esa medida.
+
+### 2026-11-28 (cont.) — Evidencias de la curva R: comentarios de Alex y nota sobre la recta `[análisis]`
+- **Alex pregunta qué son «la regla» y «las cláusulas»:** el criterio de veredicto fijado en el encargo antes de buscar
+  y sus tres condiciones (dos que apoyan «distintas», una que apoya «una curva»).
+- **Alex descarta los dos estudios de 1987 (Southall, Jennis):** de acuerdo en que pesan poco (Nellcor de primera
+  generación, CO-oxímetros que leían mal la hemoglobina fetal). El veredicto no cambia: lo que impide decir «distintas»
+  son Bohnhorst 2002, Shiao y Ou 2007 y Siefkes 2026, dentro de ±1 punto.
+- **Alex: quizá el error es que la curva R no es una recta.** Comprobado contra `docs/spo2_r_curves.md` y añadido al
+  informe como §5.1: la forma es un error real arriba del rango (la recta llega al 100 % donde las tablas del MS100
+  dicen 96,5-97,7 %), pero **no puede producir la diferencia neonato-adulto, porque esa diferencia está medida a igual
+  SpO2 de referencia** (R 0,650 frente a 0,580 al 98 %); con una sola curva, de la forma que sea, R sería la misma. En
+  los datos neonatales la recta acierta a 0,5 puntos entre 94 y 99 %; en el adulto el exceso crece de +2,1/+2,4 al
+  94 % a +3,7/+4,2 al 99 % (cuentas mías sobre la tabla del registro).
+- **Corrección:** dije a Alex que los bebés del ajuste estaban a saturaciones más bajas que un adulto y que parte de
+  la diferencia podía ser de tramo de la curva; no se sostiene (base del ajuste 79-100 %, comparación nivel a nivel).
+- Sin commit. El análisis «recta o curva» sigue siendo el punto 1 del orden del `BACKLOG.md`, de la sesión de desarrollo.
+
+### 2026-11-28 — Capítulo «SpO2 sin calibración» de Kumar y Reddy (bifurcación de la sesión de desarrollo) `[análisis]`
+- **Pregunta de Alex:** analizar el capítulo de Springer 2021 (DOI 10.1007/978-981-15-5449-0_3, Kumar V. y Reddy, IIT
+  Madras), que anuncia dos métodos de SpO2 sin calibración. Leído en la copia del autor en Academia.edu; nada
+  descargado ni añadido al repo.
+- **Qué proponen:** logaritmo de cada PPG y (a) amplitud pico a pico del rojo y del infrarrojo, o (b) amplitud por
+  pendiente de la subida sistólica; la saturación sale de los coeficientes de absorción tabulados.
+- **Veredicto:** (a) es la fórmula de Beer-Lambert de los libros con Vr/Vir = R; «sin calibración» = suponer el mismo
+  camino óptico para los dos colores. Con coeficientes de 660/905 nm da 73 % con R = 1 y 91 % con R = 0,5 (cuenta
+  nuestra), frente al 85 % y ~98 % empíricos que el propio capítulo cita. El capítulo no trae validación; (b) parece
+  mal derivado (usa sin raíz un cociente que es un cuadrado; posible errata del texto extraído). No aplicable.
+- **Artículo original (Reddy et al. 2009, IEEE TIM 58(5)):** no conseguido (ResearchGate 403). De segunda mano
+  (Nitzan 2014): validado contra un oxímetro comercial en sanos y pacientes, sin sangre arterial.
+- **Nitzan et al. 2014 (Sensors 14:7420, abierto):** dos infrarrojos cercanos (780/808 nm) con láseres; 0,2 nm de
+  error mueven 0,5 puntos; con la tabla de Zijlstra sale 95-100 %, con las de Prahl y Cope 80-91 % en los mismos 15
+  sanos. El ancla teórica de `docs/spo2_r_curves.md` es, por tanto, solo orientativa.
+- Sin cambios en código, specs ni decisiones. Sin commitear.
+
+### 2026-11-29 — Punto 1 medido: la curva R no se dobla arriba en los bebés; `captures/sessions/` en la Papelera `[desarrollo]`
+- **Alex no sabía contestar a «¿te vale el criterio?».** Decisión de Claude: medir con el criterio propuesto el
+  28-nov (sin contrapartida: datos ya existentes, nada cambia en la librería).
+- **Hallazgo previo:** `captures/sessions/` (15 GB, 6687 ficheros) está en la Papelera de Windows desde el
+  28-nov 15:54. Ningún transcript de sesión tiene un borrado (corregido más abajo: una consola SÍ puede enviar a la Papelera).
+  No restaurada (decisión de Alex). La medida leyó los ficheros desde ahí, solo lectura; las salidas del script
+  están en el scratchpad de la sesión, no en `captures/sessions/R_CURVE_SHAPE_20261129/`.
+- **Resultado B (criterio fijado antes): NO se dobla; la recta se queda.** Cambio de R por punto de SpO2: −0,0303 en
+  88-94 % y −0,0286 en 95-99 %, cociente 0,95 (criterio ≥ 1,15); dejando fuera cada bebé, 0 de 6; por sí solos,
+  2 de 5. Remuestreo de episodios: 0,78-1,08. La tabla Nellcor del MS100 muestreada como los datos da 1,28 y el
+  barrido del simulador 1,27: el test la habría visto.
+- **Error de la recta servida por nivel, quitando el desplazamiento de cada bebé:** plano dentro de ±0,4 puntos
+  de 92 a 100 %; ~1 punto de menos a 88-91 % (1-3 bebés). Pendiente con un desplazamiento por bebé: 36,0 puntos
+  por unidad de R (servida 39,13).
+- **Resultado A: el filtro de confianza del OCR se queda** (94,1 % dentro de ±1 y 1,45 % a más de 2; pedía 98 % y
+  1 %). El umbral era inalcanzable: las lecturas de confianza alta entre sí dan 96,5 % y 0,88 %. Sin sesgo
+  (+0,005). El cambio de pendiente 39,1 → 34,9 viene de la mezcla de bebés y del nivel 100 %, no de las lecturas.
+- **Adulto (aparte):** misma pendiente que los bebés en 95-99 % (−0,0280 frente a −0,0286) y 3,8-4,1 puntos por
+  encima en todos los niveles: desplazamiento, no forma. La recta no explica el 100 % en adultos.
+- **Ficheros (sin commitear):** `experiments/r_curve_shape_20261129.py`, `docs/r_curve_shape_20261129.md`, sección
+  nueva en `docs/spo2_r_curves.md`, punto 1 del `BACKLOG.md`; librería: párrafo en rationale §18.
+- **Decisiones de Alex pendientes:** restaurar `captures/sessions/`; mover la pendiente hacia 36 en el próximo
+  ajuste; ajustar con un desplazamiento por sujeto en vez de mezclar. Las tres correcciones de la sesión de
+  evidencias (Rosychuk ± 5,8 = dos desviaciones típicas; hemoglobina fetal en el analizador de referencia; Masimo
+  V4.8) están en `docs/masimo_nellcor_spo2_prior_art.md` y `docs/r_curve_calibration_survey.md`, no en el
+  rationale: sin aplicar.
+
+### 2026-11-29 (cont.) — Carpetas desaparecidas de `captures/`: qué se sabe `[desarrollo]`
+- **Alex, muy preocupado:** además de `sessions` faltan `sessions_backup_20261016` y `Pictures`, y la Papelera ocupa
+  menos que su copia del disco externo (`D:\PRJ\MOW\PulseNest\captures`).
+- **Son tres hechos de tres fechas, no uno** (logs de robocopy del propio backup, `D:\scripts\log`, que marcan
+  `*EXTRA Dir` lo que ya no está en C:):
+  - `captures/Pictures` (6 capturas de pantalla del 21-abr-2026): estaba el 3-sep, ya no el 16-oct.
+  - `captures/sessions_backup_20261016` (4,7 GB): creada el 16-oct 14:23; el mismo día a las 18:46 una sesión
+    anotó que ya no existía. La spec decía «hasta que Alex la borre».
+  - `captures/sessions`: a la Papelera el 28-nov 15:54:37, entera (6687 ficheros, 14,76 GiB).
+- **La diferencia de tamaño está explicada.** El backup es aditivo (robocopy `/E`, sin `/PURGE`): conserva las
+  carpetas del 23-sep con los nombres anteriores a la reescritura del 16-oct (1441 ficheros, 2,42 GiB; 1321 están
+  en la Papelera con el mismo nombre y tamaño, los 120 restantes son los `.pnraw` reescritos ese día). Al revés,
+  149 ficheros pequeños posteriores al backup del 25-nov solo están en la Papelera. No falta nada.
+- **Quién borró `sessions`:** ninguna sesión de Claude. 471 transcripts revisados: ninguna orden sobre esas
+  carpetas y ninguna llamada a herramienta entre las 15:40 y las 16:00; el log de la app (`main.log`) muestra la
+  última sesión activa cerrada a las 15:23 y ninguna en marcha hasta las 16:08. Sí hubo actividad de usuario en
+  la ventana de la app a las 15:51-15:54. Los scripts del proyecto y los de backup no borran. El Explorador de
+  este equipo no pide confirmación al borrar. Causa más probable: borrado manual accidental; no demostrado.
+- **Corrección:** dije que un borrado por consola no pasa por la Papelera; es falso en general (una sesión de
+  IncuNest usó `SendToRecycleBin` el 28-oct). La conclusión se apoya en los transcripts y en el log, no en eso.
+- **Riesgo:** el Sensor de almacenamiento vacía la Papelera a los 30 días: `sessions` se borraría hacia el
+  28-dic. Restaurar es decisión de Alex; nada restaurado ni modificado. Diario NTFS: acceso denegado sin
+  administrador.
+
+### 2026-11-29 (cont.) — `captures/sessions` restaurada `[desarrollo]`
+- **Alex:** la carpeta `SUBJ14_HOSPNAV_20261125_001327` que estaba en la Papelera la borró él a propósito (prueba de
+  la noche anterior al hospital). Confirma el mecanismo (borrado a mano, sin confirmación, sin rastro en logs);
+  la causa del borrado de `sessions` del 28-nov sigue sin demostrar.
+- **Alex: «Sí, restaura».** Restaurada desde la Papelera con la orden «Restaurar» de Windows: 6687 ficheros,
+  15 GB, `git status` sin borrados en `captures/`. La otra carpeta de la Papelera (la de prueba de Alex) no se ha
+  tocado.
+- `experiments/r_curve_shape_20261129.py` repetido en su sitio: salida idéntica a la de la tarde; CSV en
+  `captures/sessions/R_CURVE_SHAPE_20261129/`.
+- **Pendiente de Alex:** pasar el backup al disco externo (149 ficheros posteriores al 25-nov solo están en C:).
+  `Pictures` y `sessions_backup_20261016` siguen solo en el disco externo.
+
+### 2026-11-29 (cont.) — Dos nubes de puntos de la curva R; cierre de la revisión del borrado `[desarrollo]`
+- **Revisión de solo lectura del borrado (sesión aparte):** no identifica el proceso; las ShellBags del Explorador
+  para `captures\sessions` se escribieron a las 15:54:39, dos segundos después del borrado. Causa más probable:
+  borrado accidental en el Explorador. Crisis cerrada.
+- **Alex:** los ficheros `kk*` son pruebas suyas descartables (convención de nombres).
+- **Alex pide dos gráficas XY de SpO2 de referencia frente a R:** neonatos (color frío→cálido por peso y edad) y el
+  resto (adulto SUBJ01 y simulador SUBJ90). Hechas con `experiments/r_curve_scatter_20261129.py`; PNG en
+  `captures/sessions/R_CURVE_SHAPE_20261129/` (sin versionar). Decisiones de Claude: dos paneles en la de neonatos
+  (peso al nacer y edad gestacional al nacer, no hay peso del día); color por rango y no por valor (cinco bebés
+  quedaban en el mismo azul); desplazamiento vertical aleatorio de ±0,3 para ver la densidad.
+- Sin commitear.
+- **Añadido después (Alex: «sí»):** en la gráfica del adulto y el simulador, las tablas Masimo, Nihon-Kohden y Ohmeda
+  del MS100 como líneas punteadas PREDICHAS («R Value» de pantalla × 1,045, cuatro niveles). Corrección de Claude: las
+  tres quedan a la izquierda de la curva servida solo por encima de ~93 %; Ohmeda la cruza hacia el 92 % y Masimo y
+  Nihon-Kohden la tocan hacia el 85 %. Solo Nellcor queda a la izquierda en todo el rango.
+
+### 2026-11-29 (cont.) — ¿Recta o curva? Alex no cierra el punto 1; reanálisis de las apneas de octubre `[desarrollo]`
+- **Alex se resiste a cerrar el punto 1:** las tablas del MS100 son curvas y probablemente comparadas con varios
+  fabricantes; propone medirse en varios dedos con apneas. Claude: de acuerdo en no cerrar como «recta» sino como
+  «recta suficiente entre 88 y 99 %; forma abierta fuera». La idea de la asíntota en el 100 % no se sostiene (es de
+  la curva de disociación, no de la relación óptica). Recordatorio tardío de Claude: el experimento de apneas ya se
+  hizo el 18 y el 23-oct (`docs/apnea_breath_hold_checklist.md`).
+- **Convención pedida por Alex:** la curva R se explica siempre como SpO2 frente a R, pendiente en puntos de SpO2 por
+  unidad de R; nunca «R baja». Guardado en memoria.
+- **Reanálisis de las apneas de octubre (criterio fijado antes: pendiente del tramo 95-99 % al menos un 15 % menor que
+  la del 91-94 %, en los dos días), sobre los `pairs.csv` existentes, todas las ventanas utilizables:**
+  - Tramo alto (95-99 %): 38 puntos por unidad de R el 18-oct y 32 el 23-oct (33-41 según el retraso supuesto, 0-6 s).
+  - Tramo bajo: solo hay dos niveles con 10 pares o más (93 y 94 %; 19-58 pares por sesión, de 2-3 valles, la misma
+    sangre en las tres placas). Sale 75-84 puntos por unidad de R sin retraso y 90-306 con retraso de 2-6 s.
+  - **El criterio se cumple formalmente en los dos días, y Claude no se lo cree:** el tramo bajo descansa en un solo
+    paso entre dos niveles contiguos, cambia por 4 según el retraso, y entre 94 y 95 % hay un salto de R de 0,06 que
+    el corte de tramos esconde. El criterio estaba mal planteado para estos datos (no se sabía que por debajo de 95 %
+    solo había dos niveles). Veredicto honesto: NO EVALUABLE con las apneas de octubre.
+  - Pendiente de todo el rango 91-99 % en el adulto: 33-39 según el retraso; la de los bebés es 36.
+- No se leyeron fotos nuevas (los cuatro oxímetros en los valles ya están en `SUBJ01_BIAS_ANALYSIS/20261023/findings.md`).
+  Sin ficheros nuevos ni cambios de código.
+
+### 2026-11-29 (cierre) — Relevo de la sesión de desarrollo `[desarrollo]`
+- **Alex:** el contexto de la sesión va por el 45 %; acuerdo en cerrar aquí y hacer las medidas en una sesión nueva.
+  «Sí» a commitear lo pendiente y a dejar el estado escrito.
+- **Estado que hereda la sesión nueva:** punto 1 del backlog NO cerrado (recta suficiente entre 88 y 99 %; forma
+  abierta fuera); pendientes (a) el ajuste de una curva con la forma del simulador a los bebés y (b) la propuesta de
+  la tercera sesión de apneas. Puntos 2 y 3 (simulador) sin empezar; Claude debe a Alex la propuesta de medida.
+- **Pendiente de Alex:** pasar el backup al disco externo; las decisiones del punto 4 del backlog; las tres
+  correcciones de la sesión de evidencias en `docs/` siguen sin aplicar.
+- **Commits:** ver la línea siguiente del log.

@@ -208,3 +208,21 @@ curve only; "R Value" taken to be the ratio of the red to the infrared modulatio
 and the manual does not state. Contec does not say which monitor and sensor each table was taken from, and the
 simulated finger is not spectral: no table is "the" table of a 663 nm probe. Still to read: the other six curves
 (BCI, Criticare, Datascope, Datex, PMS M1190, Respironics) and the levels 70–84 and 96–99.
+
+## Do the neonatal data bend like the simulator's tables? (2026-11-29)
+
+No. Report: `docs/r_curve_shape_20261129.md` (criterion fixed beforehand; six still neonates, monitor as
+reference, 88-99 %).
+
+- R changes by -0.0303 per point of SpO2 in 88-94 % and by -0.0286 in 95-99 %: ratio 0.95, against 1.2-1.5 in the
+  tables above. The same test gives 1.28 on the Nellcor table sampled like the data and 1.27 on the simulator
+  sweep of 2026-10-19.
+- With one offset per baby removed, the shipped line's error is flat within +-0.4 point from 92 to 100 %. "A
+  straight line fitted lower down reads high at the top of the range" holds on the simulator and is not confirmed
+  on babies.
+- One slope with one offset per baby: 36.0 points per unit of R (shipped: 39.13); the line reads about 1 point low
+  at 88-91 % relative to 92-99 %. Pooled fits move between 33 and 47 with reference level 100 in or out and with
+  the mix of babies.
+- The adult (SUBJ01) has the babies' slope in 95-99 % and sits 3.8-4.1 points above them at every level: an
+  offset, not a shape.
+- The readings of OCR confidence 0.5 are unbiased (+0.005 point) and slightly noisier; the confidence filter stays.
