@@ -31177,3 +31177,31 @@ salvo este bloque.
 - `docs/apnea_r_slope_20261129.md` y `experiments/apnea_r_slope_20261129.py` convertidos: pendiente b positiva, tramos
   por su SpO2, «% menos de pendiente en 95-99 %» en lugar de cocientes. Sin recalcular: mismos números. La frase final
   de §3.1 de `docs/nomenclature.md` ya solo exime al informe del 29-nov de los bebés.
+
+### 2026-11-30 (cont. 6) — Propuesta (a) ejecutada: ¿una curva ajusta a los bebés igual que la recta? `[desarrollo]`
+- **Commit `03b5ae6`** (local, sin subir): informe y script de las apneas, convención §3.1, backlog, log.
+- **Ejecutada la propuesta (a)** (`experiments/r_curve_form_fit_20261130.py`, informe `docs/r_curve_form_fit_20261130.md`),
+  con el criterio enseñado el 29-nov: modelo `R = c_bebé + k·g(SpO2)`, 46 celdas bebé×nivel (88-99 %), 3313 ventanas.
+- **Ajuste en 88-99 % (error cuadrático medio, puntos de SpO2):** recta libre 0,405 (pendiente 36,0); Beer-Lambert
+  0,402; recta servida 0,435; forma del simulador 0,439; cuadrática de Maxim 0,581. Por el criterio: Beer-Lambert
+  ajusta igual; simulador y Maxim ajustan peor que la recta. Pero la diferencia del simulador es de 0,03 puntos, sin
+  tamaño práctico (el criterio no tenía tamaño mínimo: fallo de diseño de Claude). Solo Maxim queda descartada (0,18).
+- **El test no distingue la recta de la forma del simulador en ese rango:** si la forma del simulador fuera la
+  verdad, ganaría por solo 0,013 puntos. Ajustada a los bebés (escala 0,84) tiene pendiente 40 / 37 / 31 a
+  90 / 94 / 98 %: un doblez suave, compatible con el del dedo adulto del 29-nov.
+- **Por debajo de 85 % las formas que ajustan igual se separan en sentidos opuestos:** donde la forma del simulador
+  dice 80 %, la recta servida lee 82,3 (de más, el sentido inseguro); donde Beer-Lambert dice 80 %, lee 77,9. A 75 %:
+  78,9 y 71,7. Relevante por la marca fijada (2 puntos a 80 %).
+- **Conclusión:** los seis bebés no pueden decidir «recta o curva»: no tienen datos por debajo de 88 %. Hace falta
+  medir ahí (simulador con «R-Value Set»; datos de hospital). Argumento nuevo para una decisión pendiente: mantener
+  la pendiente servida 39,13 en vez de bajarla a 36 es lo prudente mientras no se conozca la forma (cuesta 0,3
+  puntos a 88-91 % y reduce la exposición a 80 % de 3,3 a 2,3 puntos si la curva se dobla).
+- Dos desviaciones de la propuesta, decididas antes de ejecutar: coeficientes de Beer-Lambert a 660/900 nm (los del
+  registro) y R del simulador a 100 % tomada de la tabla × 1,045.
+- Sin commitear: el informe, el script y este bloque.
+- **Lista de apneas revisada** (`docs/apnea_breath_hold_checklist.md`): tarjetas 87:A4 / 82:5C / 74:4C y fw 0.34 o
+  posterior, snapshots activos antes de START, los cuatro oxímetros dentro del encuadre (la referencia es su mediana),
+  Healthtree sin crédito por debajo de 94 %, método de oscilación entre 89 y 95 % en series de ~5 min, mínimo 88-90 %,
+  no tocar el teléfono durante una serie, copia por `adb` al cerrar.
+- **Punto 1 del `BACKLOG.md`** anotado: (a) y (b) hechos. **Propuesta de medida con el simulador MS100** (puntos 2 y 3)
+  enseñada a Alex; pendiente de su «sí» y de que opere él.
