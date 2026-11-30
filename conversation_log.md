@@ -31222,3 +31222,28 @@ salvo este bloque.
   desviaciones típicas; el efecto medido de la hemoglobina fetal está en el analizador de referencia (hasta 4,7
   puntos), no en el pulsioxímetro; la revisión V4.8 de Masimo quitó una costura entre dos curvas, no fue una
   recalibración neonatal. Marcadas «corrected 2026-11-30». Sin commitear.
+
+### 2026-11-30 (tarde) — Repetición de las apneas con perfusión baja: no evaluable para el doblez; R baja con la perfusión `[desarrollo]`
+- **Alex:** dos sesiones (13:16, 21 min; 13:50, 12 min), mismas tarjetas, dedos y oxímetros que el 29-nov, con la
+  perfusión bajada a propósito (síndrome de Raynaud): PI 0,5-1,5 % frente a 4-7 %. Sospecha suya: el PI bajo puede
+  ser un factor de influencia. Antes de empezar se fijaron en los TOML `model = "Elera H100"`, `probe-site =
+  "right index"` y la nota («the same phone»).
+- **Auditoría:** fw 0.34 / lib 0.124b, HGAC ON en las seis; sin notas de serie tecleadas; 74:4C a las 13:50 publica
+  SpO2 en 89 de 605 pares (r bajo la puerta 0,8). Copiadas 1331 fotos por adb; leídas a ojo 383 (los valles enteros
+  y una de cada cinco en el resto; 20 teselas releídas: 60 de 60 valores iguales).
+- **No evaluable para el doblez** (regla fijada antes: cuatro niveles por debajo de 95 % con los aparatos de acuerdo):
+  la referencia combinada tiene un nivel por debajo de 95 % a las 13:16 y ninguno a las 13:50. El Elera marcó
+  93-94 % en 20 lecturas de 33 minutos.
+- **Con perfusión baja los oxímetros domésticos dejan de coincidir:** separación mediana 2,7 puntos a las 13:16
+  (1,7 el 29-nov), dentro de 2 puntos solo en el 34 % de los instantes; correlaciones entre aparatos 0,44-0,85
+  (0,82-0,93 el 29-nov). El Healthtree pasa la regla a las 13:16 y entra en la mediana.
+- **La pendiente del tramo 95-99 % se reproduce:** 28,5 / 29,4 / 33,4 a las 13:16 frente a 28,6 / 30,8 / 32,5.
+- **R depende de la perfusión:** a la misma referencia combinada R es menor con PI bajo; la recta servida lee 0,4 a
+  1,9 puntos más a 94-98 % en 82:5C y 87:A4 y 1,5 a 3,5 más en 74:4C.
+- **Sigue a la correlación r de la regresión de R-METHOD-2** (r frente a PI: Spearman 0,87-0,95; r 0,94-0,98 frente
+  a 0,999). Dividir R por r deja −0,4 a +0,6 puntos a 96-98 % en dos tarjetas y quita la mitad en el resto.
+  Coincide con la atenuación de una pendiente de regresión por ruido en el regresor (candidata citada en rationale
+  §18, sin medir hasta hoy). NO demostrado: las referencias estaban también en perfusión baja y puede haber un
+  cambio fisiológico. Prueba limpia propuesta: MS100 a SpO2 fija con Pulse Amp de 20 % a 0,1 %.
+- **Ficheros (sin commitear):** `experiments/apnea_low_perfusion_20261130.py`, `docs/apnea_low_perfusion_20261130.md`,
+  dos entradas nuevas en `BACKLOG.md`. La librería y su rationale no se han tocado (no hay decisión).
