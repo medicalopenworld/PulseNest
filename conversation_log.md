@@ -31247,3 +31247,103 @@ salvo este bloque.
   cambio fisiológico. Prueba limpia propuesta: MS100 a SpO2 fija con Pulse Amp de 20 % a 0,1 %.
 - **Ficheros (sin commitear):** `experiments/apnea_low_perfusion_20261130.py`, `docs/apnea_low_perfusion_20261130.md`,
   dos entradas nuevas en `BACKLOG.md`. La librería y su rationale no se han tocado (no hay decisión).
+- **Commit (30-nov tarde, subido a GitHub):** PulseNest `878aa96` (Alex: «Sí, commit y push»).
+
+### 2026-11-30 (tarde, cont.) — Ensayo de dos manos propuesto; la `88:50` vuelve a PulseNest `[desarrollo]`
+- **Alex propone un ensayo para saber si el SpO2 depende del PI:** una mano con perfusión baja y la otra normal, dos
+  sondas por mano, cuatro tarjetas. Claude: de acuerdo (R es un cociente de cocientes; la perfusión no debería
+  influir salvo por el estimador o por fisiología local); añade fase base con las dos manos normales y fase de
+  recuperación, un oxímetro doméstico por mano, y criterio fijado antes de medir: efecto si la diferencia de SpO2
+  entre manos cambia más de 0,5 puntos de la base a la fase fría en las dos sondas de la mano fría y vuelve en la
+  recuperación; «es el estimador» si corregir R por r reduce esa diferencia a menos de la mitad.
+- **Cuarta tarjeta: la `88:50` (V18).** Llevaba el firmware de IncuNest, que apaga el USB nativo al arrancar (Windows
+  pita y el puerto desaparece en un segundo). Probado sin éxito: el botón azul (no es BOOT) y un programa que espera
+  el puerto y manda la secuencia de reinicio a modo descarga (lo cazó dos veces, demasiado tarde). Funcionó **S2
+  (BOOT) pulsado al enchufar**: COM9, MAC leída `10:51:DB:50:88:50`. Claude se equivocó al decir que IncuNest solo se
+  actualiza por la nube: tiene `/update` local, pero con guarda de placa (rechaza binarios sin su marca), y no se
+  intentó saltarla.
+- **Alex: «Sí, flashea».** `scripts/build.ps1 V18 -Usb COM9`: fw 0.34 / lib 0.124b, `build=915630b`, hash verificado;
+  quedó en modo descarga, sacada con `esptool --after watchdog-reset`; en el hotspot (.190), verificada por MAC.
+  `elfsha=5b69942bcc21e13d`, distinta de las otras V18 (`cb5e80d4…`): solo se recompiló `esp_app_desc.c`, que lleva el
+  `git describe` del árbol; el código que mide es el mismo. `serial=1` es el número de serie que dejó IncuNest.
+- **Corrección de Alex:** IncuNest no usaba la `88:50`; trabaja con una V19 (`74:50`). No hace falta avisar a esa sesión.
+  `docs/boards.md` actualizado (fila de la `88:50`, banco de hoy y el procedimiento de S2 en «Flashing»).
+- Creado `docs/session_configs/subj01_PPG-004_8850.toml` (no se commitea); sonda y dedo por confirmar.
+- **Ensayo de dos manos, montaje de Alex:** corazón izquierdo PPG-001/82:5C, anular izquierdo PPG-002/87:A4, anular
+  derecho PPG-003/74:4C, corazón derecho PPG-004/88:50. Sin oxímetros domésticos (Alex: no aportan; con perfusión
+  baja discrepan 2,7 puntos entre sí). Los cuatro `subj01_PPG-00x_*.toml` reescritos sin `[ref]`; los de las apneas,
+  guardados por Alex en `docs/session_configs/SUBJ01_breath_hold_test/` (comprobados idénticos antes de reescribir).
+  Lote de la PPG-004 por confirmar.
+
+### 2026-11-30 (tarde, cont. 2) — Ensayo de dos manos: no evaluable; las desaturaciones llegan 31 s tarde y atenuadas a la mano fría `[desarrollo]`
+- **Sesión de Alex, 17:15-17:25**, cuatro tarjetas (corazón y anular de cada mano), mano derecha fría todo el rato
+  (PI 0,5-1,7 %), izquierda caliente (2-7 %); hizo también cuatro apneas. Sin notas ni oxímetro de referencia. Alex
+  avisó antes de que no controlaba la temperatura con las sondas puestas; el criterio se adaptó antes de medir.
+- **No evaluable por el criterio:** ningún segundo con la mano fría a PI ≥ 2,5 %, así que no hay base para quitar el
+  desfase propio de cada sonda y dedo.
+- **Indicio, por confirmar:** en las mesetas de la mano caliente, las dos sondas frías leen 1,7 y 2,5 puntos más
+  (R 0,508 / 0,529 frente a 0,573 / 0,571); solo 19 s de meseta. Dividir por r corrige 0,02 y 0,01: la atenuación de
+  la regresión explica poco aquí (en 88:50 r es 0,987 y sigue 2 puntos por encima).
+- **Hallazgo claro:** las desaturaciones llegan a la mano fría 31 s más tarde (correlación 0,89) y atenuadas al 73 %;
+  mínimo SpO2 91 % en la mano caliente y 94-95 % en la fría. Es el sitio (tránsito lento), no el algoritmo.
+- **Siguiente propuesto:** el mismo ensayo con las manos cambiadas (izquierda fría) separa sonda de frío.
+- **Ficheros (sin commitear):** `experiments/two_hand_perfusion_20261130.py`, `docs/two_hand_perfusion_20261130.md`;
+  también pendientes de commit `docs/boards.md` y este log.
+
+### 2026-11-30 (noche) [desarrollo] — Gráficas XY de R frente a PI
+
+- **Petición de Alex:** ver en gráficas XY la sensibilidad de R al PI.
+- **Script nuevo:** `experiments/r_vs_pi_plots_20261130.py`, 8 figuras en `captures/.../SUBJ01_BIAS_ANALYSIS/20261130/figs_r_vs_pi/` (no versionadas).
+- **Apneas (29-nov PI alto frente a 30-nov PI bajo, misma referencia combinada):** el sesgo es cero con PI > 3 % y sube
+  con PI < 2 %: +0,7 puntos a PI 1,3 %, +1 a 0,9 %, +3 a +4 a 0,5 %, en las tres tarjetas. Con R/r se anula en 825C y
+  87A4 (±0,3); en 744C deja +1 a PI 0,7-1,1 % y sobrecorrige (−1,6) a 0,5 %.
+- **Dos manos:** r cae con el PI por debajo de 2 % (744C hasta 0,78); las dos sondas calientes coinciden en ±0,5 con
+  PI 2-7 %; las frías leen 2-4 puntos más (meseta menos estricta que la del informe) y eso NO sigue a r: posible
+  desfase de sonda o dedo, pendiente de la repetición con las manos cambiadas.
+- **Conclusión provisional:** R insensible al PI por encima de 2-3 %; lectura alta por debajo de ~1,5 %, relevante en
+  neonatos (PI p5 0,7 %). Pendiente de Alex: pasar las gráficas al informe. Nada commiteado.
+- **Revisión con Alex (misma noche):** etiquetas explícitas («SpO2 of the probe − SpO2 of the reference»; «library
+  curve» en vez de «recta servida»); colores cálidos para la mano caliente y fríos para la fría; nueva gráfica 9, R
+  contra R en el mismo instante coloreada por PI: las dos calientes sobre y = x con PI 2-7 %; las frías por debajo
+  de la diagonal en reposo y en bucles durante las apneas. El PI de la mano caliente cae de 6-7 % a 2-3 % en cada
+  apnea (datos crudos comprobados; posible vasoconstricción de la apnea, no demostrada).
+- **Gráfica de evolución temporal (petición de Alex):** panel nuevo con la SpO2 absoluta de cada sonda (curva de la
+  librería, sin recortar a 100) y la referencia de las sondas frías en discontinua; etiqueta del panel inferior
+  explicada. En reposo la mano caliente da 101-102,5 % sin recortar y la fría 103-106 %.
+- **Ensayo cruzado propuesto por Alex:** empezar con la izquierda caliente y la derecha fría, calentar la derecha
+  con un saco de semillas mientras la izquierda se enfría, con apneas cortas; cada sonda queda en su dedo y pasa por
+  PI bajo y alto, así su desfase se cancela. Criterio fijado antes: SpO2 de la sonda menos la media de la otra mano
+  frente a su PI; «frío» si cambia > 1 punto entre PI < 1 % y > 2,5 % en las dos sondas de una mano (≥ 60 s en cada
+  estado). Notas de los cuatro `.toml` actualizadas (no se commitean).
+- **Ensayo cruzado hecho (22:41-23:09, 28 min):** sesiones `SUBJ01_ERRENIEGA_20261130_2241{29,30,33,35}`; Alex enfrió
+  la izquierda con bolsas de hielo y calentó la derecha con el saco; paró cuando la izquierda casi no se movía.
+  Script nuevo `experiments/two_hand_crossover_20261130.py` (criterio fijado antes + figuras); resultado en el
+  bloque siguiente.
+
+### 2026-11-30 (noche, cont.) [desarrollo] — Ensayo cruzado de dos manos: el PI bajo sube la lectura en las cuatro sondas
+
+- **Sesión:** 27,5 min; derecha de PI 0,2 % a 2-3,5 % (saco caliente), izquierda de 3 % a 0,1 % (hielo). Apneas
+  durante toda la sesión (no hay minutos tranquilos). Sin notas ni oxímetro de referencia.
+- **Criterio fijado antes** (SpO2 de la sonda menos la media de la otra mano, PI < 1 % frente a > 2,5 %, ≥ 60 s):
+  **«frío» en las dos manos.** Añadido al ver los datos: solo cuenta la otra mano como referencia si sus dos sondas
+  tienen r ≥ 0,99 (cada mano se quedó sin pulso en un extremo de la sesión).
+- **Con referencia válida, por tramos de PI propio** (diferencia en puntos, curva de la librería):
+  825C +3,0 (PI 0,7-1) → −1,3 (2,5-4); 87A4 +1,2 a +2,1 (0,3-0,7) → −2,2; 744C +4,4 a +5,0 (0,5-1) → +0,9;
+  8850 +4,0 a +5,4 (0,5-1) → +2,1 (1,5-2,5; no llegó a 2,5 % con referencia válida). Es decir, unos 3-4 puntos de
+  más al pasar de PI 2,5-4 % a 0,5-1 %, **en la misma sonda y el mismo dedo**.
+- **Además hay un desfase fijo entre manos:** a PI parecido las sondas de la derecha leen 2-3 puntos más que las de
+  la izquierda (sonda, dedo o mano; este ensayo no lo separa).
+- **R/r no lo arregla de forma general:** corrige parte en 825C y 744C, sobrecorrige en 87A4, casi nada en 8850.
+- **Sin pulso (PI < 0,3 %, r ≈ 0):** R cae hacia 0 y la curva daría 120-124 % sin recortar; falta comprobar qué
+  publicó la librería (SpO2 válido o no) en esos minutos.
+- **Ficheros (sin commitear):** `experiments/two_hand_crossover_20261130.py`; figuras en
+  `captures/.../20261130/figs_crossover/` (no versionadas). Informe pendiente de decidir con Alex.
+- **Qué publicó la librería sin pulso (comprobado en 825C, 87A4 y 744C, minuto a minuto):** con r < 0,8 retuvo
+  SpO2 (`SPO2_HOLD_REASON` 4, reg_corr) todo el tiempo: ningún 100 % sin pulso. ProbeState siguió en APPLIED.
+  **Zona gris:** con PI 0,4-1,2 % y r 0,83-0,97 sí publicó (100 %), con `SpO2_SQI` entre 0 y 0,5; es justo el
+  tramo donde lee 3-4 puntos de más. El umbral 0,8 de r era provisional «hasta medir r sin pulso» (spec §5.1):
+  aquí r sin pulso es 0,0 ± 0,1 y con pulso débil 0,6-0,95. Sin cambios en la librería; decisión de Alex pendiente.
+- **Informe del ensayo cruzado:** `docs/two_hand_crossover_20261130.md`, marcado como investigación en curso y
+  provisional (petición de Alex): separa lo medido de lo que no se sabe y lista qué pruebas cambiarían la lectura.
+  **Corrección de cifra:** la subida al bajar el PI de 2,5-4 % a 0,5-1 % es de 1,3 a 4,3 puntos según la sonda
+  (87A4 la que menos), no «3-4» como se dijo antes en la sesión. Sin commitear.
