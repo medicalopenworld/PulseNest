@@ -65,6 +65,31 @@ same commit.
 | `ProbeState` | `probe_state` | 201.13.101 "probe fault"; Table GG.3 "probe not detected" | five states, values fixed on the wire (`$M2` to `$M4`, CSV): see the library spec §3 |
 | `SpO2HoldReason` | `spo2_hold_reason` | not defined | why `spo2` is NaN; `HOLD_*` constants (v0.113) |
 
+### 3.1 Slope of the R curve (convention, 2026-11-30)
+
+The term was used with and without sign, as its inverse and with "upper/lower band" meaning either end; one
+meaning from now on, in reports, logs and answers (Spanish: *pendiente*).
+
+- **The R curve is SpO2 as a function of R**: R on the horizontal axis, SpO2 on the vertical one.
+- **Slope = b**, in `SpO2 = a − b·R` (locally, `b = −dSpO2/dR`): how many points of SpO2 the curve falls per
+  unit of R. **Always written positive**, in points of SpO2 per unit of R. Shipped line: a = 123.98,
+  b = 39.13 (a change of 0.1 in R moves SpO2 by 3.9 points).
+- **"Steeper", "more slope", "larger slope" (*más pendiente*, *pendiente mayor*) all mean a larger b.** The
+  derivative dSpO2/dR is negative, so a larger slope is a *more negative* derivative: the derivative decreases
+  while the slope increases. The words refer to b, never to the derivative. "Flatter", "less slope" = smaller b.
+- Never the inverse (change of R per point of SpO2) and never the signed derivative in prose; an analysis may
+  compute either, the text converts first.
+- **Bands are named by their SpO2 range with the figures** ("the 90–94 % band"), never "upper" or "lower"
+  alone: the top of the SpO2 range is the bottom of the R range.
+- **Comparing two bands:** both slopes, then one summary, the percentage relative to the band of lower SpO2
+  ("90–94 %: 37; 95–99 %: 31; 16 % less slope in 95–99 %"). No bare ratios such as 0.82.
+- **"The curve bends"** has one meaning: the slope is larger in the band of lower SpO2 than in the band of
+  higher SpO2 (as in the MS100 tables). The opposite is said in those words, not as "it bends".
+- **"A line"** = the same slope in every band.
+
+The report written before this date, `docs/r_curve_shape_20261129.md`, uses dR per point and "top/low" ratios;
+it is not rewritten. `docs/apnea_r_slope_20261129.md` was converted before its first commit.
+
 ## 4. Display of the plethysmographic waveform
 
 | Term | Source | Definition | In the project |

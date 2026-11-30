@@ -31064,3 +31064,116 @@ salvo este bloque.
   correcciones de la sesión de evidencias en `docs/` siguen sin aplicar.
 - **Commits:** ver la línea siguiente del log.
 - **Commits (29-nov, locales, sin subir):** PulseNest `3969b0a`; librería `f2a1dc6` (rationale §18).
+
+### 2026-11-29 (noche) — Relevo: sesión nueva de desarrollo; propuestas (a) forma de la curva y (b) tercera sesión de apneas `[desarrollo]`
+- **Relevo:** esta sesión (abierta por «Campaña HOSPNAV 25-nov: fotos y análisis», que se cierra por contexto) es desde
+  ahora la de desarrollo. Memoria actualizada (`MEMORY.md`, `feedback_single_dev_session.md`).
+- **Corrección de la línea anterior del log:** los commits del 29-nov (PulseNest `3969b0a` y `a8a9983`, librería
+  `f2a1dc6`) YA están subidos a GitHub (`origin/master` = `a8a9983` y `f2a1dc6`, comprobado); «locales, sin subir»
+  queda superado.
+- **Recordatorio hecho a Alex** (encargo del 27-nov): la librería marca 100 % casi siempre en adultos.
+- **Recuento previo al criterio de (a)** (`ab_windows.csv`, seis bebés quietos, mismas ventanas que el 29-nov): por
+  debajo de 88 % ningún bebé tiene un nivel con 10 ventanas (37 ventanas sueltas en total, de 80 a 87 %); 88-91 %:
+  1-3 bebés por nivel (el 90 % solo SUBJ09); 92-99 %: 3-6 bebés por nivel. Consecuencia: los bebés no pueden decir
+  qué forma es la buena por debajo de 88 %; (a) solo puede medir si una curva ajusta igual en 88-99 % y cuánto se
+  separan las extrapolaciones.
+- **Propuesta (a), enseñada, sin ejecutar:** modelo `R = c_bebé + k·g(SpO2)` con tres formas fijadas de antemano
+  (barrido MS100 del 19-oct, Beer-Lambert 663/905 nm, cuadrática Maxim MAXREFDES117) frente a la recta libre y la
+  servida; criterio sobre 88-99 % entero (no por tramos), separación a 85/80/75/70 %.
+- **Propuesta (b), enseñada, sin dar por buena:** tercera sesión de apneas con 87:A4 / 82:5C / 74:4C (fw 0.34, primera
+  sesión de adulto con el arreglo del aviso falso `hgac_enable=0`), bajadas lentas hasta 88-90 %, seis apneas, notas
+  tecleadas, oxímetros en continuo. Preguntado a Alex qué oxímetros y teléfonos tiene.
+- **Pendiente:** el «sí» de Alex a (a) y a (b). Sin código nuevo ni commits; este bloque está sin commitear.
+
+### 2026-11-29 (noche, cont.) — Tercera sesión de apneas de SUBJ01, hecha por Alex antes de aprobar (b); analizada `[desarrollo]`
+- **Alex hizo las medidas sin esperar a la propuesta:** dos sesiones (23:18 y 23:31, ~8,5 min), tarjetas 82:5C (pulgar),
+  87:A4 (corazón) y 74:4C (meñique) en la mano derecha, fw 0.34 / lib 0.124b, **HGAC ON en las tres** (primer adulto con
+  el arreglo del aviso falso). Oxímetros: Wellue índice izq., Healthtree corazón izq., HYLOGY anular izq., Elera H100
+  índice dcho. Snapshots solo en la segunda. Sin notas de apnea tecleadas. En vez de apneas sueltas mantuvo la
+  referencia oscilando entre 89 y 95 % unos cinco minutos.
+- **Evaluable, a diferencia de octubre:** la sesión 23:31 tiene cinco niveles con 10 pares o más a cada lado del 95 %
+  (90-94 y 95-99). La 23:18 solo tres por debajo (92-94): tramo bajo no evaluable. Descartadas 57 lecturas seguidas
+  de 81-82 % en la 23:18 (R en su valor de reposo: el OCR leía otra cosa).
+- **Criterio (el del reanálisis de octubre, escrito antes de calcular pendientes; sí había mirado la serie y los
+  recuentos):** pendiente de 95-99 % al menos un 15 % menor que la de 89-94 %, en las dos sesiones, en 2 de 3 tarjetas,
+  con retrasos supuestos de 0 a 6 s. **Resultado: NO CUMPLIDO a 0 s** (cocientes 0,87-0,93 en la 23:31); cumplido en
+  todas las capturas a +2, +4 y +6 s.
+- **Lo que dicen los datos:** la correlación referencia-R es máxima a 0, −1 y −2 s (82:5C, 87:A4, 74:4C) y cae sin
+  parar con retrasos positivos. En esa alineación la pendiente de SpO2 frente a R es 33-38 puntos por unidad de R en
+  90-94 % y 30-36 en 95-99 %: un 5-7 % más de pendiente por debajo de 95 % (7-13 % con las tres a 0 s). Mismo signo que el simulador, la mitad
+  o menos de su tamaño; se repite en las tres tarjetas. Pendiente única 89-99 %: 32-37 (bebés 36,0; servida 39,13).
+- **Error de la recta servida sin tope:** +1 a +3 puntos sobre el oxímetro filmado (en octubre +3,3); crece ~1 punto
+  de 90 a 98 %.
+- **Ficheros nuevos (sin commitear):** `experiments/apnea_r_slope_20261129.py`, `docs/apnea_r_slope_20261129.md`;
+  salidas en `captures/sessions/SUBJ01/SUBJ01_BIAS_ANALYSIS/20261129/` (sin versionar).
+- **Pendiente:** Alex confirma qué oxímetro leía el Pixel 8a; copiar los snapshots del teléfono; el «sí» a la
+  propuesta (a); la lista `docs/apnea_breath_hold_checklist.md` sigue sin actualizar.
+
+### 2026-11-30 — Apneas del 29-nov: referencia identificada; snapshots sin copiar `[desarrollo]`
+- **Alex:** el oxímetro que leía el Pixel 8a (la referencia) era el Elera H100, índice derecho, la misma mano que las
+  tres sondas. Los tres de pinza de la mano izquierda salen boca abajo en los snapshots; de arriba abajo: Wellue,
+  Healthtree, HYLOGY. Anotado en `docs/apnea_r_slope_20261129.md`.
+- **Snapshots:** Alex conectó el móvil pero `adb devices` no lo lista y Windows solo ve el Pixel 8a por Bluetooth, no
+  por USB. Sin copiar; pendiente de que Alex revise cable / depuración USB.
+
+### 2026-11-30 (cont.) — Snapshots copiados; los tres oxímetros de pinza leídos en continuo `[desarrollo]`
+- **Copiado del Pixel 8a por adb** (`run-as org.medicalopenworld.videonest`): 412 snapshots del 29-nov (23:25:58 a
+  23:39:57, 960×1280) a `captures/sessions/SUBJ01/VideoNest/Snapshots/` y `VideoNest_Pixel8aACM_20261129_230233.csv`.
+  Nada borrado en el móvil.
+- **Lectura a ojo de las 257 fotos de la sesión 23:31** (recortadas y giradas, hojas de 20; cuatro lectores en paralelo;
+  20 teselas releídas por Claude: 60 de 60 valores iguales) → `SUBJ01_BIAS_ANALYSIS/20261129/clip_oximeters_eye.csv`.
+- **Healthtree no sirve de referencia:** su SpO2 parpadea en los valles (73 de 257 fotos sin cifra) y lee 4 puntos por
+  debajo del Elera cuando este marca 93 o menos (llega a 83 con los otros tres en 89-90).
+- **HYLOGY sigue a nuestra R mejor que el Elera filmado** (correlación 0,93-0,97 frente a 0,86-0,91), desde la otra
+  mano; lee 1 punto menos que el Elera. Wellue: igual que el Elera arriba, +1 en los valles.
+- **Pendiente de SpO2 frente a R con cada referencia (por debajo de 95 % | 95-99 %):** HYLOGY 40-44 | 31-40
+  (8-24 % más pendiente abajo); Wellue 36-41 | 27-30 (21-27 %); Elera 33-38 | 30-36 (5-7 %). Mismo signo en 9 de 9
+  pares tarjeta-referencia; 4 de 9 llegan al 15 % del criterio. El veredicto del criterio (escrito para el oxímetro
+  filmado) no cambia; el tamaño del doblez depende de a qué oxímetro se crea.
+- Informe y script actualizados; sin commitear.
+
+### 2026-11-30 (cont. 2) — Referencia combinada de los oxímetros domésticos (propuesta de Alex) `[desarrollo]`
+- **Alex:** antes de sacar conclusiones, combinar los cuatro oxímetros baratos en una referencia lo más fiable posible
+  y analizar contra ella. A la pregunta de método: «Me fío de ti». Reglas de Claude, escritas antes de calcular
+  pendientes con ella (sí se habían mirado los retrasos entre aparatos, nunca contra nuestra R): rejilla = las 257
+  fotos de la 23:31; retrasos entre aparatos por correlación cruzada, sin usar nuestra R; fuera el aparato al que
+  le falte la cifra en más del 20 % de las fotos o que se separe más de 3 puntos de la mediana de los otros tres en
+  algún tramo; referencia = mediana de los que quedan, alineados; un nivel necesita 5 instantes (10 s).
+- **Healthtree fuera por las dos condiciones** (28,4 % de fotos sin cifra; −4,2 puntos a 93 % o menos). Referencia =
+  mediana de Elera (retraso 1,7 s), HYLOGY (1,3 s) y Wellue (0 s, el más rápido). Separación entre los tres:
+  mediana 1,7 puntos; dentro de 2 puntos en el 73 % de los instantes.
+- **Nuestra R sigue a la referencia combinada mejor que a cualquier aparato suelto:** correlación 0,91-0,96 (Elera
+  solo 0,86-0,91).
+- **Resultado: criterio CUMPLIDO en 3 de 3 tarjetas, con el retraso que mejor encaja y con 0 s.** Pendiente de SpO2
+  frente a R: 35-43 puntos por unidad de R en 90-94 % y 29-33 en 95-99 %; cociente 0,76-0,82 (0,71-0,77 a 0 s). En el
+  dedo adulto la curva se dobla, con el signo y el tamaño del simulador (~25 %). Pendiente única 90-99 %: 33-38.
+- **Salvedad:** con solo los instantes en que los tres aparatos coinciden dentro de 2 puntos, el tramo bajo se queda
+  con tres niveles (91, 93, 94) y el cociente es 0,89-1,06: la evidencia del doblez está en los valles, donde la
+  referencia es menos segura. Con los cuatro aparatos (comprobación): 0,74-0,83.
+- **Error de la recta servida sin tope sobre la referencia combinada:** +1,3 a +3,4 puntos, creciendo ~1 punto de 90 a
+  98 %.
+- `docs/apnea_r_slope_20261129.md` reescrito; `experiments/apnea_r_slope_20261129.py` con la función
+  `combined_reference`; salida `combined_reference.csv` (sin versionar). Sin commitear.
+
+### 2026-11-30 (cont. 3) — Tarea apuntada: redondeo de SpO2 entre 99 y 100 % `[desarrollo]`
+- **Alex:** analizar si el redondeo para visualizar SpO2 entre 99 y 100 % debe ser a la baja y no al entero más próximo;
+  ver el valor clavado en 100 % (en adultos) genera mucha desconfianza. Apuntado en `BACKLOG.md` (Inbox), con el
+  contexto: la librería no redondea (es del consumidor: `pulsenest_lab.py`, HMI de IncuNest) y el 100 % viene sobre
+  todo del exceso de la curva y del tope `spo2_clamp_margin`. Sin analizar todavía.
+
+### 2026-11-30 (cont. 4) — Convención de «pendiente de la curva R» `[desarrollo]`
+- **Alex:** el término es confuso y genera incertidumbre; hay que fijar una convención, y debe explicar que «más
+  pendiente» y «pendiente mayor» significan b mayor, es decir, derivada más negativa (la derivada disminuye pero la
+  pendiente aumenta).
+- **Decidido, en `docs/nomenclature.md` §3.1:** curva = SpO2 frente a R; pendiente = b de `SpO2 = a − b·R`, siempre
+  positiva, en puntos de SpO2 por unidad de R; tramos nombrados por su SpO2 con cifras (nunca «alto/bajo»); al comparar,
+  las dos pendientes y un porcentaje respecto al tramo de SpO2 más bajo, sin cocientes; «se dobla» = pendiente mayor en
+  el tramo de SpO2 más bajo. Los informes anteriores no se reescriben. Sin commitear.
+
+### 2026-11-30 (cont. 5) — Informe de apneas convertido a la convención; commit `[desarrollo]`
+- **Aviso de la sesión bifurcada** (convención de pendiente, `docs/nomenclature.md` §3.1): comprobado en disco y adoptado.
+- **Alex: «Adelante con tu plan de tareas»** (convertir el informe de apneas y commitear; después la propuesta (a), la
+  lista de comprobación de apneas y la propuesta de medida con el simulador).
+- `docs/apnea_r_slope_20261129.md` y `experiments/apnea_r_slope_20261129.py` convertidos: pendiente b positiva, tramos
+  por su SpO2, «% menos de pendiente en 95-99 %» en lugar de cocientes. Sin recalcular: mismos números. La frase final
+  de §3.1 de `docs/nomenclature.md` ya solo exime al informe del 29-nov de los bebés.
