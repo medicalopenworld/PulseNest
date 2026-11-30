@@ -31205,3 +31205,20 @@ salvo este bloque.
   no tocar el teléfono durante una serie, copia por `adb` al cerrar.
 - **Punto 1 del `BACKLOG.md`** anotado: (a) y (b) hechos. **Propuesta de medida con el simulador MS100** (puntos 2 y 3)
   enseñada a Alex; pendiente de su «sí» y de que opere él.
+- **Commits (30-nov, subidos a GitHub):** PulseNest `03b5ae6` y `d878047` (Alex: «Sí, commit y push»). La librería no cambia.
+
+### 2026-11-30 — Tres correcciones de la búsqueda de evidencias aplicadas a `docs/`; gráfica de todas las curvas R `[desarrollo, sesión bifurcada]`
+- **Sesión:** bifurcación de la sesión de desarrollo (Alex preguntó aparte por las curvas R publicadas).
+- **Gráfica de todas las curvas del registro** (`docs/spo2_r_curves.md`), SpO2 frente a R, dos paneles (las nuestras y
+  el MS100; las publicadas por terceros): `captures/sessions/R_CURVE_SHAPE_20261129/all_r_curves_20261129.png`, sin
+  versionar; el script quedó en el scratchpad de la sesión, no en el repo.
+- **Observación de Alex:** las nuestras quedan por encima de las publicadas entre 95 y 100 %. Cociente R(100 %)/R(85 %),
+  que no depende de la escala de R: servida 0,61; tablas del MS100 0,49-0,51; rectas de libro 0,35-0,40. Es la misma
+  diferencia de pendiente ya conocida. **Hipótesis de Alex** (el fabricante infla arriba en bebés para protegerse de
+  demandas por hiperoxia): Claude no la comparte (el exceso de 3 puntos está en todo 88-99 %, no solo arriba) y no se
+  puede descartar con nuestros datos; la separa el punto 6 del backlog (dedo de Alex en el N17).
+- **Alex: «adelante»** a aplicar las tres correcciones del informe del 28-nov (pendientes desde el 29-nov):
+  `docs/masimo_nellcor_spo2_prior_art.md` y `docs/r_curve_calibration_survey.md`: el «± 5,8» de Rosychuk 2012 son dos
+  desviaciones típicas; el efecto medido de la hemoglobina fetal está en el analizador de referencia (hasta 4,7
+  puntos), no en el pulsioxímetro; la revisión V4.8 de Masimo quitó una costura entre dos curvas, no fue una
+  recalibración neonatal. Marcadas «corrected 2026-11-30». Sin commitear.

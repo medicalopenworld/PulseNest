@@ -284,7 +284,7 @@ abstract or full text unless tagged.
 
 | Study | Finding |
 |---|---|
-| Rosychuk 2012, 114 infants < 33 weeks, Masimo V4 | SaO2 − SpO2 = −2.0 ± 5.8 at SpO2 85–95 % |
+| Rosychuk 2012, 114 infants < 33 weeks, Masimo V4 | SaO2 − SpO2 = −2.0 ± 5.8 at SpO2 85–95 %; the ± 5.8 is two standard deviations (sd ≈ 2.9), abstract only (corrected 2026-11-30) |
 | Foglia 2017, 36 cyanotic infants | bias Masimo +0.8 (Arms 4.2), Nellcor +3.9 (Arms 6.3) |
 | Dawson 2013, delivery room | Masimo − Nellcor = −3 points; below 70 %, Nellcor 20 points higher |
 | Sedaghat-Yazdi 2008, Nellcor MAX-N | bias on the sole 2.9 vs on the toe 1.6; on the sole, 6.0 below 90 % SaO2 vs 1.8 at or above |
@@ -293,7 +293,7 @@ abstract or full text unless tagged.
 | Courtney 2026 | same maker, other hardware path: −1.8 points |
 | Gerstmann 2003, NICU, all brands | bias falls as SaO2 falls (over-reads low, under-reads high) |
 | Harris 2016 / Georgiev 2024 | at SaO2 75–85 %, 14–31 % of readings ≥ 5 points off; at 70–85 % Arms 4.5 (OxiMax) to 9.8 (Philips) |
-| BOOST-II 2013 | a Masimo calibration revision around 87–90 % changed the mortality result (RR 1.45 with the revised software) |
+| BOOST-II 2013 | a Masimo software revision around 87–90 % changed the mortality result (RR 1.45 with the revised software). The revision removed a defect, it was not a neonatal recalibration: the stored curve was two curves merged (the lower one added in 2002), the join left a gap at 87–90 % and raised values above 87 % by up to 2 points; firmware V4.8 and later uses a single curve, and the only validation quoted is healthy adult volunteers at 70–100 % (Johnston 2011; corrected 2026-11-30) |
 | Bachman 2019 / 2020, Masimo, 10 s | at SpO2 85 % the chance of PaO2 ≤ 40 mmHg reaches 25 % |
 | Mindray | no peer-reviewed neonatal accuracy study of any Mindray oximeter, the N17 included; only the maker's manual figures (518B, 520N) |
 
@@ -307,7 +307,9 @@ abstract or full text unless tagged.
    temperature coefficients, site and age (US 8,265,723 description). Precedent for our `$SET spo2_r_curve_*`: one
    base curve plus a small, documented correction per probe model or population.
 2. **Neonatal handling.** One adult-volunteer calibration, checked on a small neonatal set; the neonatal ±3 claim
-   includes one point added by hand for fetal haemoglobin (Masimo K092838). Nellcor's neonatal mode changes alarm
+   includes one point added by hand for fetal haemoglobin (Masimo K092838). The fetal haemoglobin effect that has been measured is in the reference,
+   not in the oximeter: a CO-oximeter without the correction moves SaO2 by up to 4.7 points (Wimberley 1990,
+   Shiao 2005, abstracts; corrected 2026-11-30). Nellcor's neonatal mode changes alarm
    limits only. No neonatal-specific curve was found for either maker (Philips does state that the patient category
    changes its calculation).
 3. **Low saturation.** Both needed dedicated sensors or algorithms for 60–80 %: Masimo Blue with "a specific
