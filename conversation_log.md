@@ -31422,3 +31422,18 @@ salvo este bloque.
 - Informe abierto ampliado (§3b). Sin commitear.
 - **Lista de hilos abiertos entregada a Alex** (SpO2 desde el trabajo de la sesión; el resto desde el índice de
   memoria, sin contrastar). Alex pide cruzarla con backlog, memoria y log: en curso.
+- **Commits `4e5b693`** (PulseNest: scripts de neonatos, informes, log) y **`3db262f`** (librería: rationale §9 y §18),
+  subidos. La línea suelta de la spec (fórmula de R-METHOD-2 con Σ) sigue sin commitear: no es de esta sesión.
+- **Cruce de hilos abiertos** (agente de solo lectura; backlog + memoria + log): 79 hilos; 35 con trabajo pendiente,
+  15 esperando decisión de Alex, 5 aparcados, 17 sin aclarar y **7 que la memoria daba por abiertos y están
+  cerrados** (p. ej. «decidir la v0.123» —ya gastada, pin en v0.124b—, HR2_MPM/YIN medidos y no adoptados, destino del
+  estudio de HR, bloqueo por saturación de LED resuelto en v0.105, coordinación con Pablo en v0.118). Informe en el
+  scratchpad de la sesión (no versionado). Pendiente: corregir el índice de memoria verificando cada caso.
+- **Índice de memoria corregido** (Alex: «sí, corrígelo»), cada caso verificado antes contra el log: 12 líneas
+  (HR1 «v0.123», plan HR1LAB, HR2 MPM/YIN, destino del estudio de HR, `HR3_SAC` fuera de muestra, textos de §14,
+  traspaso del 27-oct, pin de IncuNest, HGAC por fases, bloqueo por saturación de LED, y las dos del hilo de
+  perfusión baja con el MS100 aparcado). Nota nueva `project_open_threads_audit_20261201` con los abiertos que solo
+  constan en el log y las notas viejas sin revisar. El desajuste `probe-site` / `site` (grabador línea 2045, conversor
+  línea 205) sí existe: mi duda de antes era infundada. Sin tocar: los 17 hilos «sin aclarar» y el Inbox del BACKLOG.
+- **`BACKLOG.md`:** entrada nueva en el Inbox con 18 puntos, los abiertos que solo constaban en el log o en la
+  memoria (cruce del 1-dic), cada uno con su fecha y fuente. Sin commitear.
