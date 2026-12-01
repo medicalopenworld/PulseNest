@@ -67,13 +67,53 @@ and the 33–39 s of this session have a correlation of 0.24–0.39.
 This is a delay **between two sites of one adult**, with one of them iced. It is not the delay between the
 lungs and the probe, and it says nothing yet about a neonate (section 3).
 
+## 2b. The crossover comparison with the delay removed (added 2026-12-01)
+
+`experiments/two_hand_crossover_aligned_20261201.py`. Method and criterion fixed before running. (A) Per probe, the
+lag against the other hand is estimated by cross-correlation in windows of 4 min and the reference is read at
+t − lag. (B) Means over 2 min of the probe and of the other hand: a mean over whole breath-hold cycles depends
+neither on a shift nor on a damping. Criterion: "delay" if the aligned fall of D from PI 0.5–1 % to the highest
+bin is below 1 point on a probe, "level" if it stays above.
+
+**Verdict: "level" on the four probes.** The delay is not what makes the cold finger read high.
+
+| Fall of D from PI 0.5–1 % to the highest bin (points) | 82:5C | 87:A4 | 74:4C | 88:50 |
+|---|---|---|---|---|
+| At the same instant (the original) | 4.2–4.4 | 1.3–3.4 | 3.5–4.1 | 1.9–3.3 |
+| Aligned by the lag (A) | 2.0–3.6 | 1.9–3.8 | 3.1 | 1.7–2.1 |
+| 2 min means, lowest-PI window minus highest (B), unshifted / shifted | 4.3 / 4.2 | 1.6 / 1.7 | 4.3 / 3.7 | 4.0 / 3.4 |
+
+- The lags found are −17 to +25 s, and the two probes of a hand agree. Removing them moves a bin by less than
+  1 point, with one exception (82:5C at 0.7–1 %, +3.0 to +0.6, on 22 s of data). In (B) the shift changes D by
+  0.6 points at most.
+- (B) only uses windows where the probe's r is 0.8 or more; 87:A4's lowest such window has PI 1.1 %.
+
+**What the windows show that the PI bins hid.** D is a difference of two hands, and both were changing. The
+stretches where the reference hand was steady:
+
+| Probe (reference steady at PI 2.5–3.4 %) | D per 2 min window, with own PI and r |
+|---|---|
+| 74:4C, right hand warming, min 2–12 | +4.4 (PI 0.8, r 0.92) → +3.4 (1.5, 0.982) → +1.8 (2.2, 0.993) → +1.2 (2.3, 0.994) → +0.6 (2.7, 0.995) |
+| 88:50, right hand warming, min 2–12 | +4.8 (0.4, 0.87) → +3.9 (1.0, 0.988) → +2.7 (1.6, 0.995) → +2.1 (1.7, 0.996) → +1.4 (2.1, 0.997) |
+| 82:5C, left hand cooling, min 12–22 | −0.4 (2.3, 0.995) → −0.2 (1.9, 0.993) → −0.3 (2.1, 0.993) → +0.4 (1.4, 0.979) → +2.6 (0.5, 0.865) |
+| 87:A4, left hand cooling, min 12–18 | −1.4 (2.0, 0.993) → −0.9 (1.4, 0.983) → −1.2 (1.1, 0.966) |
+
+- The two hands do not behave alike. The cooling hand is flat within half a point down to PI 1.1–1.4 % and rises
+  only below. The warming hand falls 2 to 3 points between PI 1.5 % and 2.7 % with r at 0.98 or more, where the
+  mix of section 1 gives 0.2 points at most: that part is not the estimator, and it is not the delay.
+- So the excess is not one function of PI. Candidates, none measured: the probe's own temperature (the seed bag
+  and the ice were on the probes too, and a LED's wavelength moves with temperature); the state of a finger that
+  is re-perfusing against one that is closing; a drift with time, which this session cannot tell from PI.
+- On the cooling hand, the one stretch with a weak pulse (82:5C, +2.6 to +3.0 points at r 0.865 against PI 2 %)
+  is still above what the mix gives at that r (+1.4 to +1.8), by about a point.
+
 ## 3. What the two findings do to each other, and what they mean
 
 - **The delay distorts the comparisons** (Alex): comparing instantaneous values of two fingers at different
   perfusion mixes a difference of level with a difference of time. With breath-holds throughout the session, the
   1.3–4.3 points of the crossover test, and therefore the "1 to 3 points the noise does not explain", may be
   partly this. The medians per PI bin average over the breath-holds; they do not remove a delay that itself
-  changes with PI. To be redone with each window aligned by its own delay, or on quiet stretches.
+  changes with PI. Redone in section 2b: the delay is not it (the aligned fall stays at 1.7 to 3.8 points).
 - **For a neonate with one probe** (Alex): there is no comparison between sites, so nothing is distorted; what
   remains is the absolute delay of the site, and circulation times in a neonate are much shorter than in an
   adult. It is expected to be much smaller; it has not been measured here.
@@ -109,7 +149,9 @@ two values of r.
 
 ## 4. Open
 
-- Redo the crossover comparison with the delay removed (backlog).
+- Why the warming hand reads 2–3 points high at PI 1.5–2.7 % with r ≥ 0.98 while the cooling hand does not
+  (section 2b): probe temperature, re-perfusion or drift. A session where the probe is not heated or iced with
+  the hand, and where each hand goes down and comes back, would separate them. Not proposed in detail yet.
 - Whether the excess the estimator produces (a function of r) should be corrected, flagged or left: no decision.
 - The r threshold (0.8) and SpO2 at a weak pulse: no decision (`docs/two_hand_crossover_20261130.md`).
 - The neonates already measured reach this zone (`experiments/neonates_r_vs_pi_20261201.py`, every second with

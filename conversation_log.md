@@ -31437,3 +31437,15 @@ salvo este bloque.
   línea 205) sí existe: mi duda de antes era infundada. Sin tocar: los 17 hilos «sin aclarar» y el Inbox del BACKLOG.
 - **`BACKLOG.md`:** entrada nueva en el Inbox con 18 puntos, los abiertos que solo constaban en el log o en la
   memoria (cruce del 1-dic), cada uno con su fecha y fuente. Sin commitear.
+
+- **[desarrollo] Comparación entre manos del ensayo cruzado sin el retraso** (Alex: «Rehaz la comparación entre manos
+  quitando el retraso»). `experiments/two_hand_crossover_aligned_20261201.py`, método y criterio fijados antes de
+  ejecutar: (A) referencia leída en t − retraso, retraso por correlación cruzada en ventanas de 4 min; (B) medias de
+  2 min, que no dependen de un desfase. **Veredicto: «nivel» en las cuatro sondas**; la caída alineada queda en
+  2,0-3,6 / 1,9-3,8 / 3,1 / 1,7-2,1 puntos (825C / 87A4 / 744C / 8850) frente a 4,2-4,4 / 1,3-3,4 / 3,5-4,1 / 1,9-3,3
+  en el mismo instante; las medias de 2 min cambian 0,6 puntos como mucho al desplazar. Hallazgo nuevo en las
+  ventanas: las dos manos no siguen la misma curva frente al PI. La mano que se calentaba lee 2-3 puntos de más
+  entre PI 1,5 y 2,7 % con r ≥ 0,98 (ahí el estimador da 0,2 como mucho); la que se enfriaba es plana hasta PI
+  1,1-1,4 % y solo sube por debajo. Candidatos sin medir: temperatura de la propia sonda (hielo y saco estaban
+  también sobre las sondas), reperfusión frente a cierre, deriva con el tiempo. Informe abierto §2b; backlog
+  actualizado. Sin commitear.

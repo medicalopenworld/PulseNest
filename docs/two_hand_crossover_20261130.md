@@ -92,7 +92,9 @@ Per minute, on 82:5C, 87:A4 and 74:4C (`SPO2_HOLD_REASON`, spec §5.1):
   finger is not the same as a low PI for another reason.
 - No reference oximeter: the reference is the other hand, which is itself moving. The first test measured that a
   cold hand follows a desaturation 31 s late and damped to 73 %; with breath-holds throughout, part of the
-  scatter of D is that lag. The medians per PI bin average over it; they do not remove it.
+  scatter of D is that lag. The medians per PI bin average over it; they do not remove it. Redone with the lag
+  removed on 2026-12-01 (`docs/low_perfusion_estimator_and_delay_20261201.md` §2b): the fall stays at 1.7–3.8
+  points, and the warming hand and the cooling hand do not follow the same curve against PI.
 - Everything is at 95–100 % (most of it clamped at 100 on the display). Nothing is known below.
 - The valid-reference filter and the PI bins were chosen after seeing the data.
 - PI and time are confounded: each hand moved one way only. A drift of anything else over the 27 minutes would
