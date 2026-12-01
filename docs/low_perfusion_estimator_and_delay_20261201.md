@@ -1,0 +1,88 @@
+# Low perfusion: how much is the R estimator, and the delay between sites (2026-12-01)
+
+Scripts: `experiments/pulse_noise_mix_20261201.py`, `experiments/two_hand_crossover_20261130.py`. Data: the
+crossover session of 2026-11-30 22:41 (`docs/two_hand_crossover_20261130.md`). Not versioned: the figures.
+
+> **Status: open.** This is a working note of an investigation in progress, not a closed result. One adult,
+> one session, perfusion lowered with ice. Both findings below are first measurements; section 3 says how one of
+> them may be distorting the other. Nothing in the library has been changed.
+
+## 1. A real pulse made small over real noise, through the library
+
+**Question.** The crossover test found that each probe reads 1.3 to 4.3 points of SpO2 higher when its finger's
+PI is 0.5–1 % than at 2.5–4 %. Is that the R estimator (a least-squares slope loses slope when the regressor is
+noisy) or the cold finger? The simulator test planned for this was shelved (Alex, 2026-12-01: its signals are
+synthetic and its logic unknown; the Amplitude menu reverts to Pulse Amp 3 % on exit).
+
+**Method.** Clean pulse: board 74:4C on the warm right hand (8.5 min, PI 2.9 %, r 0.996). Noise without a pulse:
+the last 4 minutes of the iced left hand, two probes (82:5C and 87:A4; PI 0.08–0.09 %, r 0.0). Per channel,
+OT = L·(1 + k·H/L + g·noise), with L the signal below 0.3 Hz and H the rest: the pulse of both channels is
+scaled by the same k, so the true R does not change. The mix goes through the library (`tools/offline_runner`,
+`--input ot`) and its R is compared, sample by sample, with the replay of the unscaled signal.
+
+**Checks.** The replay of the unmodified signal gives the board's R within 0.00002 (median). Without noise, R
+moves by 0.0012 at most over the whole range of k.
+
+**Result.** The excess depends on the regression's correlation r, and the runs with the noise as recorded and
+doubled fall on the same curve:
+
+| r of the regression | Excess in the mix (two noise sources) | Excess on the cold finger (four probes) |
+|---|---|---|
+| 0.98–0.99 | +0.1 to +0.2 | +0.3 to +2.1 |
+| 0.94–0.95 | +0.4 to +0.5 | +1.3 to +4.3 |
+| 0.84–0.91 | +0.7 to +1.8 | +3.3 to +4.1 |
+| 0.74 | +2.4 to +3.2 | (the library withholds below r 0.8) |
+
+- The estimator does read high with noise: about half a point at r 0.95, one at 0.90, two at 0.83.
+- The cold finger read 1 to 3 points more than that at the same r. Additive noise through the estimator explains
+  a part of what the finger showed, not the whole.
+- The noise is correlated between red and infrared (+0.50 and +0.64), which pulls R towards the noise's own
+  slope; R falls by about a third of R·(1 − r). This is why dividing R by r overcorrects.
+
+**A flaw in the criterion as written.** It was fixed on the PI the library publishes, and in the mix that PI does
+not follow the pulse (0.57 % with the pulse at 0.25 %): the slow baseline below 0.3 Hz was not scaled and enters
+the PI band. By the letter the verdict was "the estimator explains it"; against r, which both the mix and the
+finger report, it is "a part". The second reading is the one kept.
+
+**Limits.** The noise of a finger with no pulse may not be the noise of a finger with a weak one. The "excess on
+the finger" comes from comparing one hand with the other during breath-holds, and section 2 shows the hands are
+out of step by up to half a minute at low PI: part of that excess may be delay, not level (section 3).
+
+## 2. The delay between the two hands grows as perfusion falls
+
+Hypothesis of Alex (2026-12-01). Checked on the crossover session: cross-correlation of the two hands' R (mean of
+the two probes of each hand, 1 s medians) in windows of 4 minutes.
+
+| PI of the colder hand | Delay against the other hand |
+|---|---|
+| 2 % or more | 0 ± 3 s |
+| 1.3–1.9 % | 9 to 15 s |
+| 1.0 % | 17 s |
+| 0.5–1.1 % | 31 to 39 s |
+
+It goes both ways: the right hand loses its delay as it warms, the left gains one as it cools. Between the two
+probes of one hand the delay is 0 to 7 s. The last row is the weakest: the 31 s is from the first two-hand test,
+and the 33–39 s of this session have a correlation of 0.24–0.39.
+
+This is a delay **between two sites of one adult**, with one of them iced. It is not the delay between the
+lungs and the probe, and it says nothing yet about a neonate (section 3).
+
+## 3. What the two findings do to each other, and what they mean
+
+- **The delay distorts the comparisons** (Alex): comparing instantaneous values of two fingers at different
+  perfusion mixes a difference of level with a difference of time. With breath-holds throughout the session, the
+  1.3–4.3 points of the crossover test, and therefore the "1 to 3 points the noise does not explain", may be
+  partly this. The medians per PI bin average over the breath-holds; they do not remove a delay that itself
+  changes with PI. To be redone with each window aligned by its own delay, or on quiet stretches.
+- **For a neonate with one probe** (Alex): there is no comparison between sites, so nothing is distorted; what
+  remains is the absolute delay of the site, and circulation times in a neonate are much shorter than in an
+  adult. It is expected to be much smaller; it has not been measured here.
+- **What does not depend on the delay:** section 1. The mix has no second site and no timing; the excess it shows
+  is the estimator's own, about half a point at r 0.95.
+
+## 4. Open
+
+- Redo the crossover comparison with the delay removed (backlog).
+- Whether the excess the estimator produces (a function of r) should be corrected, flagged or left: no decision.
+- The r threshold (0.8) and SpO2 at a weak pulse: no decision (`docs/two_hand_crossover_20261130.md`).
+- A neonatal session with PI below 1 % and a reference would say more than any adult test.

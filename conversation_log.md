@@ -31347,3 +31347,45 @@ salvo este bloque.
   provisional (petición de Alex): separa lo medido de lo que no se sabe y lista qué pruebas cambiarían la lectura.
   **Corrección de cifra:** la subida al bajar el PI de 2,5-4 % a 0,5-1 % es de 1,3 a 4,3 puntos según la sonda
   (87A4 la que menos), no «3-4» como se dijo antes en la sesión. Sin commitear.
+
+### 2026-12-01 [desarrollo] — MS100 aparcado; prueba de mezcla de pulso real y ruido real
+
+- **Commit `4075cb8`** (subido): informes y scripts de los dos ensayos de dos manos, `docs/boards.md`, log.
+- **Alex aparca la prueba del MS100:** no se fía de sus señales sintéticas (lógica de generación desconocida); el
+  menú Amplitude vuelve a Pulse Amp 3 % al salir. Anotado en `BACKLOG.md`.
+- **Prueba sustituta (propuesta mía, aceptada):** `experiments/pulse_noise_mix_20261201.py`. Pulso limpio de la 744C
+  (mano caliente del ensayo cruzado) reducido por igual en los dos canales + ruido real sin pulso de la mano helada
+  (825C y 87A4), pasado por la librería con `tools/offline_runner --input ot`. Criterio fijado antes de ejecutar (en
+  el docstring): a PI 0,5-1 %, «el estimador lo explica» si R baja ≥ 0,033; «descartado como causa principal» si
+  baja < 0,013. Resultado en el bloque siguiente.
+- **Resultado de la mezcla (provisional):** réplica validada (R de la tarjeta reproducida a 0,00002; control sin
+  ruido |ΔR| ≤ 0,0012). **El estimador sí lee de más con ruido real, pero explica solo una parte.** Frente a r (lo
+  más robusto; las curvas con ruido ×1 y ×2 coinciden): r 0,95 → +0,4/+0,5 puntos; r 0,91 → +0,7/+1,0; r 0,84 →
+  +1,4/+1,8; r 0,74 → +2,4/+3,2. El dedo frío dio +1,3 a +4,3 con r 0,94 y +0,3 a +2,1 con r 0,98-0,99: queda 1-3
+  puntos sin explicar por el ruido. La caída de R es un tercio de R·(1 − r) porque el ruido está correlado entre
+  rojo e infrarrojo (+0,50/+0,64): por eso R/r sobrecorrige.
+- **Fallo de diseño mío, encontrado al ejecutar:** el criterio estaba escrito sobre el PI publicado, y en la mezcla
+  ese PI no baja con el pulso (0,57 % con el pulso a 0,25 %) porque la deriva lenta por debajo de 0,3 Hz no se
+  escala y entra en la banda del PI. A la letra el veredicto es «el estimador lo explica»; frente al PI del pulso y
+  frente a r es «una parte». Anotado en el docstring.
+- **Hipótesis de Alex (1-dic): el retraso con el que llega un cambio de SpO2 varía con la perfusión.** Comprobado
+  en el ensayo cruzado (correlación cruzada de R entre manos, ventanas de 4 min): con las dos manos a PI ≥ 2 % el
+  retraso es 0 ± 3 s; mano derecha fría: 9-14 s con PI 1,3-1,9 %, 17 s con 1,0 %, 33-39 s con 0,5-0,7 % (estos
+  últimos con correlación floja, 0,24-0,39); mano izquierda al enfriarse: 11-15 s con PI 1,6-2,2 %. El primer
+  ensayo dio 31 s con PI 1,1 % frente a 5 %. **Confirmada en este sujeto: el retraso crece al bajar el PI.**
+  Entre dos sondas de la misma mano el retraso es 0-7 s. Sin informe todavía.
+- **Gráfica pedida por Alex:** r frente a PI con la SpO2 de la curva en color (figura 4 del script del cruzado): r
+  cruza 0,8 con PI 0,5-0,7 %; el color pasa a rojo (más de 100 %) al bajar el PI.
+- **Informe abierto** `docs/low_perfusion_estimator_and_delay_20261201.md` (mezcla + retraso; Alex: «no estoy seguro
+  de que se pueda considerar cerrado» → marcado *Status: open*). El cálculo del retraso está ahora en
+  `experiments/two_hand_crossover_20261130.py`.
+- **Tarea en `BACKLOG.md`:** comprobar el retraso según la perfusión y rehacer la comparación entre manos sin él.
+- **Observación de Alex, recogida en el informe §3:** el retraso distorsiona la comparación instantánea entre dedos
+  con distinta perfusión; en un neonato con una sola sonda no hay comparación y el retraso será mucho menor que en
+  un adulto. De acuerdo; matiz: lo medido es un retraso entre dos sitios, no el retraso absoluto, y en neonatos está
+  sin medir. Retiro la lectura de «alarma decenas de segundos tarde» como conclusión para IncuNest.
+- **Observación de Alex:** las curvas de r frente a PI pasan cerca de (PI 0,5 %, r 0,8), los dos umbrales de la
+  librería. Respuesta: los umbrales no actúan sobre r ni PI y tienen orígenes distintos; el cruce lo fija el nivel
+  de ruido (en la mezcla, 0,3 % con el ruido tal cual y 0,6-0,7 % con el doble). Consecuencia: SQI = 0 y la
+  retención por r saltan casi a la vez; la zona sin protección es PI 0,5-1 %.
+- **Commit `4075cb8`+1 (este):** informe abierto, scripts de mezcla y cruzado, backlog, log.

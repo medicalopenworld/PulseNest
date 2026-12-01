@@ -165,6 +165,24 @@ def main():
                        f"({np.nanmedian(C[k][m]):.2f}) {int(m.sum())} s" if m.sum() >= 20 else f"{lo:g}-{hi:g}: .")
         print(f"  {k}:\n      " + "\n      ".join(row))
 
+    # Delay between the hands against perfusion (hypothesis of Alex, 2026-12-01): cross-correlation of the two
+    # hands' mean R in windows of 4 min; + = the left hand is later.
+    print("\nDELAY BETWEEN HANDS, windows of 4 min: PI left | PI right | delay s (+ = left later) | correlation")
+    hand_P = {"L": np.nanmean([P[k] for k in LEFT], axis=0), "R": np.nanmean([P[k] for k in RIGHT], axis=0)}
+    win, max_lag = 240, 60
+    for a in range(0, len(g) - win, 60):
+        x, y = hand_R["R"][a:a + win], hand_R["L"][a:a + win]
+        if np.isnan(x).any() or np.isnan(y).any():
+            continue
+        best = (0, -2.0)
+        for lag in range(-max_lag, max_lag + 1):
+            u, v = (x[:win - lag], y[lag:]) if lag >= 0 else (x[-lag:], y[:win + lag])
+            c = float(np.corrcoef(u, v)[0, 1])
+            if c > best[1]:
+                best = (lag, c)
+        print(f"  {a / 60:4.1f}-{(a + win) / 60:4.1f} min: {np.median(hand_P['L'][a:a + win]):5.2f} | "
+              f"{np.median(hand_P['R'][a:a + win]):5.2f} | {best[0]:+4d} | {best[1]:.2f}")
+
     # ------------------------------------------------------------------ figures
     fig, axs = plt.subplots(4, 1, figsize=(11, 12), sharex=True)
     for k in SESSIONS:
@@ -235,6 +253,34 @@ def main():
                  color=INK, fontsize=12, x=0.01, ha="left")
     fig.patch.set_facecolor(SURF)
     p = os.path.join(OUT, "3_crossover_R_vs_R.png")
+    fig.savefig(p, dpi=120)
+    plt.close(fig)
+    print("wrote", p)
+
+    # 4. r against PI, colour = SpO2 of the probe on the library curve, not clamped (Alex, 2026-12-01).
+    # Diverging around 100 %: blue below, grey at 100, red above (a reading that cannot be true).
+    fig, axs = plt.subplots(2, 2, figsize=(11.5, 9), sharex=True, sharey=True)
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list("spo2", ["#184f95", "#3987e5", "#e4e3df", "#e66767", "#8f1d1d"])
+    norm = matplotlib.colors.TwoSlopeNorm(vmin=90, vcenter=100, vmax=110)
+    for ax, k in zip(axs.flat, SESSIONS):
+        ok = np.isfinite(P[k]) & np.isfinite(C[k]) & np.isfinite(S[k])
+        o = np.argsort(np.abs(S[k][ok] - 100))                # readings far from 100 drawn last, on top
+        sc = ax.scatter(P[k][ok][o], C[k][ok][o], c=np.clip(S[k][ok][o], 90, 110), cmap=cmap, norm=norm, s=12, lw=0)
+        ax.axhline(0.8, color=INK2, lw=0.8, ls=":")
+        ax.text(0.055, 0.82, "library gate r = 0.8: SpO2 withheld below", fontsize=7.5, color=INK2)
+        ax.set_xscale("log")
+        ax.set_xticks([0.1, 0.2, 0.5, 1, 2, 5])
+        ax.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+        ax.set_xlim(0.05, 6)
+        ax.set_ylim(-0.2, 1.03)
+        style(ax, k, "PI (%, log scale)", "r of the regression (R_METHOD2_REG_CORR)")
+    cb = fig.colorbar(sc, ax=axs, shrink=0.6, extend="both",
+                      label="SpO2 of the probe (%), library curve 123.98 - 39.13 R, not clamped; scale cut at 90 and 110")
+    cb.set_ticks([90, 95, 100, 105, 110])
+    fig.suptitle("Crossover test: correlation r against PI, coloured by the SpO2 the curve gives (1 s medians)",
+                 color=INK, fontsize=12, x=0.01, ha="left")
+    fig.patch.set_facecolor(SURF)
+    p = os.path.join(OUT, "4_crossover_r_vs_PI_SpO2.png")
     fig.savefig(p, dpi=120)
     plt.close(fig)
     print("wrote", p)
