@@ -80,9 +80,40 @@ lungs and the probe, and it says nothing yet about a neonate (section 3).
 - **What does not depend on the delay:** section 1. The mix has no second site and no timing; the excess it shows
   is the estimator's own, about half a point at r 0.95.
 
+## 3b. The same on a neonate against its monitor (SUBJ14, added 2026-12-01)
+
+`experiments/neonate_error_vs_r_20261201.py`, on the pairs of the 2026-11-25 campaign (8 s windows ending at each
+reading of the ward monitor; our SpO2 from the window's R on the library curve, not clamped). Criterion fixed
+before looking: at the same monitor reading, our SpO2 at r < 0.90 minus our SpO2 at r ≥ 0.95.
+
+| Monitor reads | r 0.80–0.85 | r 0.85–0.90 | r 0.90–0.95 | r 0.95–0.98 |
+|---|---|---|---|---|
+| 95 % | +1.8 | +1.6 | +0.5 | 0.0 |
+| 97 % | +1.9 | +1.9 | +0.8 | +0.1 |
+| 98 % | +2.4 | +1.8 | +1.2 | 0.0 |
+| 99 % | +2.8 | +1.8 | +0.5 | (9 pairs) |
+| 100 % | +2.5 | +1.7 | +0.1 | — |
+
+(Our SpO2 minus the monitor, median, points; 959 usable pairs.) Pooled over the levels with enough pairs in both
+groups: **+1.98 points [+1.48, +2.62]** between r 0.87 and r 0.96. The mix of section 1 predicts +0.87 for those
+two values of r.
+
+- The effect is in a neonate, with one probe against one monitor: no second site, so the delay of section 2 does
+  not enter. It is about twice what additive noise through the estimator gives, as on the adult finger.
+- Within this baby it is r, not PI, that orders the excess (r against PI: Spearman 0.42; PI 0.63 % at r 0.80–0.85,
+  0.74 % at r 0.95–0.98).
+- One neonate. SUBJ13 and SUBJ12 have no window with r below 0.90. Where SUBJ12's r dips to 0.95–0.98 (PI
+  1.6–1.9 %) it reads **lower**, not higher: possibly noise correlated between the channels (movement), which
+  pulls R towards 1. Not measured.
+- At r 0.80–0.90 the library publishes (the gate is at 0.8) and, by its PI ramp, SpO2_SQI is about 0.1 at PI 0.65 %.
+
 ## 4. Open
 
 - Redo the crossover comparison with the delay removed (backlog).
 - Whether the excess the estimator produces (a function of r) should be corrected, flagged or left: no decision.
 - The r threshold (0.8) and SpO2 at a weak pulse: no decision (`docs/two_hand_crossover_20261130.md`).
-- A neonatal session with PI below 1 % and a reference would say more than any adult test.
+- The neonates already measured reach this zone (`experiments/neonates_r_vs_pi_20261201.py`, every second with
+  the probe applied): SUBJ14 has 64 % of its time at PI below 1 % with a median r of 0.90 there (5th percentile
+  0.73), SUBJ13 41 % with r 0.98; the other still babies stay above PI 1 % with r 0.99. On the curve of section
+  1, r 0.90 is about one point of excess. Whether SUBJ14's reading against its reference shows it has not been
+  looked at: the next analysis to do, and it needs no new session.

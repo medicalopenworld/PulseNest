@@ -31389,3 +31389,36 @@ salvo este bloque.
   de ruido (en la mezcla, 0,3 % con el ruido tal cual y 0,6-0,7 % con el doble). Consecuencia: SQI = 0 y la
   retención por r saltan casi a la vez; la zona sin protección es PI 0,5-1 %.
 - **Commit `4075cb8`+1 (este):** informe abierto, scripts de mezcla y cruzado, backlog, log.
+- **Commit `f543eaa`** (subido): informe abierto, scripts, backlog, log.
+- **Rationale de la librería (Alex: «sí, añade las dos notas»):** dos notas fechadas, solo punteros a los informes,
+  sin decisión ni cambio de números: §9 (r medida sin pulso: 0,0 ± 0,1; cruza 0,8 con PI 0,5-0,7 %) y §18 (dilución
+  de la regresión medida: +0,5 puntos con r 0,95, +2 con r 0,83). Regla acordada: el análisis completo pasa al
+  rationale cuando Alex decida (también si decide no tocar nada). Sin commitear en el repo de la librería.
+- **Petición de Alex:** la gráfica de r frente a PI con SpO2 en color para cada neonato del hospital, y el estado
+  de las hipótesis y líneas abiertas y cerradas. Script nuevo `experiments/neonates_r_vs_pi_20261201.py` (SUBJ08-11
+  desde su réplica `replay_lib0.120_inputot`, SUBJ12-14 desde las columnas de la tarjeta; último panel, el adulto
+  del ensayo cruzado). Resultado en la entrada siguiente.
+- **Resultado de la gráfica de neonatos (r frente a PI, 1 s, sonda aplicada):** SUBJ08, 09, 11 y 12 quedan con PI >
+  1 % y r mediana 0,993-0,997; SUBJ13 pasa el 41 % del tiempo con PI < 1 % (r 0,984); **SUBJ14 el 64 % con PI < 1 %
+  y r mediana 0,90 ahí (p5 0,73), 6,5 % del tiempo con r < 0,8**; SUBJ10 (se movía) r mediana 0,95. Ninguno baja de
+  PI 0,5 % salvo SUBJ10 (5 %). **Corrección:** la frase «los bebés medidos tienen r ≥ 0,99» (informes, nota del
+  rationale, memoria) solo valía para las ventanas quietas de cinco de ellos; corregida en los tres sitios.
+  Siguiente análisis sin sesión nueva: mirar si SUBJ14 lee de más contra su referencia según r.
+- **Resumen de líneas abiertas y cerradas** entregado a Alex en el chat (hilo de exactitud del SpO2).
+- **Preguntas de Alex sobre la gráfica de neonatos:** (1) el color es la SpO2 de la curva de la librería sobre la R
+  de la librería (123,98 − 39,13·R, sin recortar), no la del Mindray. (2) ¿Edad y lecturas > 100 % en SUBJ10 y
+  SUBJ14? SUBJ10 es el único a término (39+4, 1 día) y SUBJ14 el segundo más maduro (35+1, 5 días), pero SUBJ13
+  (34+2, 6 días) no las tiene: con 7 bebés la edad no se separa de lo que sí las acompaña punto a punto, r baja
+  (SUBJ10 por movimiento, SUBJ14 por PI 0,8 %). Vía indirecta posible: un bebé más maduro satura más alto y
+  cualquier exceso cruza 100 antes. Sin análisis nuevo.
+- **Análisis de SUBJ14 contra su monitor** (`experiments/neonate_error_vs_r_20261201.py`, criterio fijado antes; pares
+  del 25-nov, SpO2 nuestra sin recortar). **El efecto está en un neonato:** a la misma lectura del monitor, nuestra
+  SpO2 con r < 0,90 (mediana 0,867) queda +1,98 puntos [+1,48, +2,62] por encima de la de r ≥ 0,95. Gradúa con r en
+  todos los niveles 95-100: +1,8 a +2,8 con r 0,80-0,85; +1,6 a +1,9 con 0,85-0,90; +0,1 a +1,2 con 0,90-0,95; ~0
+  con 0,95-0,98. La mezcla predice +0,87: el bebé muestra el doble. Aquí no hay segundo sitio, así que el retraso
+  entre manos no lo explica. Dentro de SUBJ14 manda r, no el PI (Spearman 0,42).
+- SUBJ13 y SUBJ12 no tienen ventanas con r < 0,90 (no evaluables). En SUBJ12, donde r baja a 0,95-0,98 con PI
+  normal, lee de MENOS: posible ruido correlado entre canales (movimiento) que lleva R hacia 1; sin medir.
+- Informe abierto ampliado (§3b). Sin commitear.
+- **Lista de hilos abiertos entregada a Alex** (SpO2 desde el trabajo de la sesión; el resto desde el índice de
+  memoria, sin contrastar). Alex pide cruzarla con backlog, memoria y log: en curso.

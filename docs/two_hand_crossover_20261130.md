@@ -103,7 +103,10 @@ Per minute, on 82:5C, 87:A4 and 74:4C (`SPO2_HOLD_REASON`, spec §5.1):
 - **Simulator MS100, fixed SpO2, Pulse Amp swept from 20 % down to 0.1 %** (backlog): if R moves, the estimator
   is involved; if it does not, the effect measured here is the finger, not the library.
 - The same crossover with a reference oximeter on a warm finger, and with quiet minutes instead of breath-holds.
-- Neonatal sessions with PI below 1 % and a reference: so far the babies measured have r ≥ 0.99.
+- Neonatal sessions with PI below 1 % and a reference. Corrected 2026-12-01: it was written here that the
+  babies measured have r ≥ 0.99; that holds for the still reference windows of five of them. Over every second
+  with the probe applied (`experiments/neonates_r_vs_pi_20261201.py`), SUBJ14 spends 64 % of its time at PI
+  below 1 % with a median r of 0.90 there, and SUBJ13 41 % with r 0.98.
 
 ## Open decisions (Alex)
 
