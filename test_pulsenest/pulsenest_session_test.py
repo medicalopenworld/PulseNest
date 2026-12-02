@@ -16,7 +16,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import tools.pulsenest_session as S          # noqa: E402
-from PyQt5 import QtWidgets                  # noqa: E402
+from PyQt5 import QtCore, QtWidgets          # noqa: E402
 
 ok = []
 
@@ -331,6 +331,73 @@ check("a cot that ended says so in words and can be started again",
 check("return codes read as words: cancelled, refused to start, crashed",
       S.ended_text(1)[0] == "cancelled" and S.ended_text(2)[0].startswith("refused to start")
       and S.ended_text(3221225477)[0].startswith("crashed"))
+# ── a tick per file, START SELECTED and STOP SELECTED (Alex, 2026-12-02) ──
+re_ = [c.name for c in w.cots].index(S.EXAMPLE_NAME)
+checkable = lambda r: w.table.item(r, 0).data(QtCore.Qt.CheckStateRole) is not None    # a box is drawn
+check("every file that reads carries a tick, unticked at first; the template and a broken file carry none",
+      checkable(r1) and checkable(r2) and not checkable(re_) and not checkable(rb)
+      and w.table.item(r1, 0).checkState() == QtCore.Qt.Unchecked and w.selected == set()
+      and not w.btn_start_sel.isEnabled() and not w.btn_stop_sel.isEnabled(),
+      str((checkable(r1), checkable(r2), checkable(re_), checkable(rb), w.selected, w.btn_start_sel.isEnabled(), w.btn_stop_sel.isEnabled())))
+w.table.item(r1, 0).setCheckState(QtCore.Qt.Checked)
+w.table.item(r2, 0).setCheckState(QtCore.Qt.Checked)
+app.processEvents()
+w.refresh()                       # the row is rewritten every second: the tick must survive it
+check("a tick is kept across the table's refresh, and the buttons count what they would do",
+      w.selected == {w.cots[r1].path, w.cots[r2].path} and w.table.item(r1, 0).checkState() == QtCore.Qt.Checked
+      and w.btn_start_sel.text() == "START SELECTED (1)" and w.btn_stop_sel.text() == "STOP SELECTED (1)",
+      f"{w.btn_start_sel.text()} | {w.btn_stop_sel.text()}")
+_n = len(spawned)
+w.btn_start_sel.click()
+app.processEvents()
+check("START SELECTED starts the ticked file that is not running, and only it",
+      len(spawned) == _n + 1 and spawned[-1].cmd == S.cot_command(w.cots[r1], hub)
+      and "--stop-file" in spawned[-1].cmd and not os.path.exists(w.cots[r1].stop_file)
+      and w.cots[r1].stop_file != w.cots[r2].stop_file and not w.btn_start_sel.isEnabled()
+      and w.btn_stop_sel.text() == "STOP SELECTED (2)", str(spawned[-1].cmd))
+_answers["value"] = QtWidgets.QMessageBox.No
+_asked = len(_answers["asked"])
+w.btn_stop_sel.click()
+check("STOP SELECTED asks once, and No touches nothing",
+      len(_answers["asked"]) == _asked + 1 and not os.path.exists(w.cots[r1].stop_file)
+      and not os.path.exists(w.cots[r2].stop_file))
+w.table.item(r2, 0).setCheckState(QtCore.Qt.Unchecked)
+app.processEvents()
+_answers["value"] = QtWidgets.QMessageBox.Yes
+w.btn_stop_sel.click()
+check("on Yes the ticked running session gets its stop file; the unticked one is left alone",
+      os.path.exists(w.cots[r1].stop_file) and not os.path.exists(w.cots[r2].stop_file))
+os.remove(w.cots[r1].stop_file)
+_sel = spawned[-1]
+_sel.rc = 0                       # its recorder saw the file and closed
+w.refresh()
+check("and once it has closed the row says ended and it can be started again",
+      w.table.item(r1, 5).text() == "ended" and w.btn_start_sel.text() == "START SELECTED (1)"
+      and not w.btn_stop_sel.isEnabled())
+# one start every START_GAP_MS: a session folder is named to the second (Alex, 2026-12-02)
+spawned[1].rc = 0                 # the other session ends too: two ticked files to start
+w.table.item(r2, 0).setCheckState(QtCore.Qt.Checked)
+app.processEvents()
+_n = len(spawned)
+w.btn_start_sel.click()
+check("START SELECTED starts the first ticked file at once and keeps the rest waiting, saying so",
+      len(spawned) == _n + 1 and spawned[-1].cmd[3] == w.cots[min(r1, r2)].path and w._start_timer.isActive()
+      and w._start_timer.interval() == S.START_GAP_MS >= 2000 and not w.btn_start_sel.isEnabled()
+      and "1 to go" in w.btn_start_sel.text(), w.btn_start_sel.text())
+w.start_selected()
+check("a second click while it waits starts nothing", len(spawned) == _n + 1)
+w._start_next()                   # what the timer does when the gap has passed
+check("after the gap the next one starts, and the timer stops when none is left",
+      len(spawned) == _n + 2 and spawned[-1].cmd[3] == w.cots[max(r1, r2)].path and not w._start_timer.isActive()
+      and w.btn_start_sel.text() == "START SELECTED", w.btn_start_sel.text())
+spawned[-2].rc = 0
+w._start_queue = [w.cots[min(r1, r2)].path]
+w.selected.discard(w.cots[min(r1, r2)].path)
+w._start_next()
+check("a file unticked while it waited is skipped", len(spawned) == _n + 2 and w._start_queue == [])
+_gone = {id(p) for p in (spawned[-2], _sel, spawned[1])}
+_answers["value"] = QtWidgets.QMessageBox.No
+check("the two buttons carry tooltips", bool(w.btn_start_sel.toolTip() and w.btn_stop_sel.toolTip()))
 w.reload_configs()
 check("RELOAD keeps the process handle of a running cot", w.cots[r2].running and w.table.item(r2, 5).text().startswith("running"))
 w.btn_monitor.click()
@@ -350,7 +417,7 @@ check("extra status line", "monitor: running" in w.extra_status.text() and "view
 w.close()
 app.processEvents()
 check("closing the launcher closes its hub client and leaves the processes alone",
-      client.closed and all(p.rc is None for p in spawned[1:]))
+      client.closed and all(p.rc is None for p in spawned[1:] if id(p) not in _gone))
 check("geometry saved", os.path.exists(S.SETTINGS_FILE))
 
 # CHANGE FOLDER (Alex, 2026-10-15): another folder, remembered; tooltips on every header and button

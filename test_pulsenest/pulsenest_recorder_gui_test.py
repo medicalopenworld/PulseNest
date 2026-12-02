@@ -696,6 +696,27 @@ check("DELETE selected sits under DELETE LAST in the entry, and the table is the
       and row3.listing.parentWidget() is row3.readings_split)
 win3.close()
 
+# ── --stop-file: the launcher's STOP SELECTED (2026-12-02) ──
+out4 = tempfile.mkdtemp()
+rec4 = G.Recorder(out4, "BENCH", "ACM", log=QuietLog(), subject="SUBJ05", board="7560")
+flag4 = os.path.join(out4, "stop.flag")
+win4 = G.RecorderWindow(rec4, ("127.0.0.1", 15999), stop_file=flag4)
+win4.show()
+_said = []
+_crit = QtWidgets.QMessageBox.critical
+_ques = QtWidgets.QMessageBox.question
+QtWidgets.QMessageBox.critical = staticmethod(lambda *a, **k: _said.append("critical"))
+QtWidgets.QMessageBox.question = staticmethod(lambda *a, **k: _said.append("question") or QtWidgets.QMessageBox.No)
+win4.tick()
+check("without the stop file a session with --stop-file keeps recording", not rec4.stopped and win4.isVisible())
+open(flag4, "w").close()
+win4.tick()
+app.processEvents()
+check("the stop file closes the session cleanly: reason 'launcher', no question, no error box, file removed",
+      rec4.stopped and rec4.stop_reason == "launcher" and not win4.isVisible() and _said == []
+      and not os.path.exists(flag4) and getattr(rec4, "_closed", False), f"{rec4.stop_reason} {_said}")
+QtWidgets.QMessageBox.critical, QtWidgets.QMessageBox.question = _crit, _ques
+
 print(f"\n{sum(ok)}/{len(ok)} checks passed — {'OK' if all(ok) else 'FAILURES'}")
 sys.stdout.flush()
 sys.stderr.flush()

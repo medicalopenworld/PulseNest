@@ -31497,3 +31497,29 @@ salvo este bloque.
 - **[desarrollo] 2026-12-02 — Prueba de seis dedos, tal como se ejecuta (Alex).** Las manos ya están en su estado
   inicial al pulsar START (izquierda fría, derecha caliente) y cambian progresivamente durante la sesión: no hay
   tramo de base a temperatura ambiente. La nota de los seis `subj01_PPG-00x_*.toml` lo dice.
+
+- **[desarrollo] 2026-12-02 — Prueba de seis dedos: sin secuencia planificada (Alex).** Se abandona el espejo del
+  30-nov porque hoy no consigue dirigir la perfusión de cada mano. Lo que salga: intentará cambios de perfusión
+  en cada mano y apneas ligeras sin cadencia fija para que el SpO2 no esté fijo. Los seis
+  `subj01_PPG-00x_*.toml` ya no dicen qué evolución tendrá cada mano. Consecuencia para el análisis: el sentido
+  del cambio se saca del PI medido, no del plan; el criterio fijado (medias de 2 min, PI 1,5-2,7 %, r ≥ 0,98)
+  solo es evaluable si cada mano pasa por ese tramo subiendo y bajando; con apneas, la comparación entre manos
+  tiene que hacerse con el retraso quitado.
+
+- **[desarrollo] 2026-12-02 — `pulsenest_session.py`: casilla por fichero, START SELECTED y STOP SELECTED (Alex).**
+  Cada `.toml` que se lee bien (menos la plantilla) lleva una casilla en la primera columna; no se recuerda
+  entre ejecuciones. START SELECTED hace lo mismo que el START de cada fila marcada que no esté grabando. STOP
+  SELECTED pregunta UNA vez y pide a cada grabador marcado que cierre su sesión: el lanzador le pasa
+  `--stop-file <ruta>` al arrancarlo y crea ese fichero; la ventana del grabador lo ve en su tick de 1 s, cierra
+  limpio (SESSION_END `reason=launcher`) y sin su propia pregunta. Nunca se mata el proceso. Solo para sesiones
+  arrancadas desde este lanzador en esta ejecución. Dos botones y no uno START/STOP: con unas sesiones marcadas
+  grabando y otras no, un solo botón no podría decir qué va a hacer. No contradice la retirada de START ALL
+  (15-oct): nada arranca sin estar marcado. Pruebas: lanzador 94/94, ventana del grabador 93/93; sin probar con
+  tarjetas ni con un grabador real. Spec del grabador al día. Sin commitear.
+
+- **[desarrollo] 2026-12-02 — START SELECTED espacia los arranques (Alex).** La carpeta de sesión se llama
+  `<sujeto>_<sitio>_<fecha>_<hora al segundo>` y el grabador rechaza una que ya existe: seis ficheros del mismo
+  sujeto arrancados a la vez darían una sesión y cinco rechazos. START SELECTED arranca el primero al momento y
+  los demás uno cada 2 s (`START_GAP_MS`), de arriba abajo. Dos segundos y no uno: lo que tiene que diferir es el
+  segundo en que cada grabador crea su sesión, después de cargar Python y Qt, y ese tiempo varía. Pruebas del
+  lanzador 98/98. Sin commitear.

@@ -829,9 +829,12 @@ class ClockAnchorDialog(QtWidgets.QDialog):
 # the window
 # ============================================================================================
 class RecorderWindow(QtWidgets.QMainWindow):
-    def __init__(self, rec, hub, duration_s=0.0, config=None):
+    def __init__(self, rec, hub, duration_s=0.0, config=None, stop_file=None):
         super().__init__()
         self.rec = rec
+        # A file whose appearance means "close this session cleanly" (2026-12-02): how the session
+        # launcher's STOP SELECTED reaches a process it only started. Same way out as --duration.
+        self.stop_file = stop_file
         self.config = config      # the .toml path (None when launched from flags)
         # A timed run stops the RECORDER, and tick() then closes the window the same way a full
         # disk does -- one path out of a session, not two.
@@ -1022,8 +1025,14 @@ class RecorderWindow(QtWidgets.QMainWindow):
         self.rec.tick()
         if self.end_at is not None and time.monotonic() >= self.end_at:
             self.rec.stop("duration")
+        if self.stop_file and not self.rec.stopped and os.path.exists(self.stop_file):
+            try:
+                os.remove(self.stop_file)
+            except OSError:
+                pass
+            self.rec.stop("launcher")
         if self.rec.stopped and not self._closing:
-            if self.rec.stop_reason != "duration":
+            if self.rec.stop_reason not in ("duration", "launcher"):
                 QtWidgets.QMessageBox.critical(self, "recording stopped",
                                                f"The recorder stopped itself: {self.rec.stop_reason}.\n"
                                                f"See pulsenest_recorder.log in {self.rec.dir}.")
@@ -1181,6 +1190,9 @@ def ask_session(app, location, operator):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=" ".join(__doc__.split("\n\n")[0].split()))
     add_session_args(ap)
+    ap.add_argument("--stop-file", default=None, metavar="PATH",
+                    help="close the session cleanly, without asking, when this file appears (it is "
+                         "removed). Given by the session launcher, for its STOP SELECTED button")
     args = ap.parse_args(argv)
     # QApplication built BEFORE --config is read (moved 2026-09-23, was after): this window is
     # always launched with `pythonw`, which has no console, so `ap.error()` -- stderr, then exit
@@ -1222,7 +1234,7 @@ def main(argv=None):
         # is refused by Recorder(), and under pythonw that was again a window that never opened.
         QtWidgets.QMessageBox.critical(None, "not starting", str(exc))
         return 2
-    win = RecorderWindow(rec, hub, duration_s=args.duration, config=args.config)
+    win = RecorderWindow(rec, hub, duration_s=args.duration, config=args.config, stop_file=args.stop_file)
     win.show()
     return app.exec_()
 

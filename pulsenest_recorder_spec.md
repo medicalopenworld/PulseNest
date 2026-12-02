@@ -1136,6 +1136,24 @@ right folder by its contents (Alex); any `.toml` inside is picked and its folder
 label carries a tooltip: the launcher is the operator's only screen before START. A cot is started
 one at a time, from its row: START ALL COTS stood beside the table until 2026-10-15, when Alex
 removed it because one click could open a session on every file in the folder, wanted or not.
+**START SELECTED / STOP SELECTED (2026-12-02, Alex: six boards on one subject are six files).** Every
+file that reads, except the template, carries a tick in its first column (unticked at every start of
+the launcher; not remembered). START SELECTED does what each ticked row's own START does, for those
+not running: nothing starts that was not ticked, which is what START ALL lacked. The starts are
+spaced `START_GAP_MS` (2 s) apart, top to bottom, the first at once: a session directory is named
+`<subject>_<site>_<date>_<time to the second>` and the recorder refuses one that exists, so six files
+on one subject started together would give one session and five refusals. Two seconds rather than
+one because what must differ is the second in which each recorder creates its session, after Python
+and Qt have loaded, and that time varies. While it waits the button reads `STARTING… n to go` and is
+disabled; a file unticked, removed or started by hand meanwhile is skipped. STOP SELECTED asks
+ONE question naming the sessions, then creates each one's stop file: the launcher hands every recorder
+it starts `--stop-file <path>` (a unique path in the temp folder), and the recorder window, on its 1 s
+tick, removes the file, stops with reason `launcher` (SESSION_END `reason=launcher`) and closes
+without its own question -- the same way out as `--duration`. Never a kill: a killed recorder leaves
+no SESSION_END. Only sessions started from this launcher in this run of it can be stopped from it;
+any other is stopped from its own window. Two buttons rather than one START/STOP: with some ticked
+sessions running and some not, a single button could not say which it would do. Each shows in
+brackets how many sessions it would act on and is disabled at zero.
 PULSENEST LAB took its place and starts `pulsenest_lab.py` detached (the engineer's tool, not
 needed for a session; one copy at a time from here). FLEET MONITOR starts
 `tools/fleet_monitor.py` under console python in a console of its own; PPG VIEWER starts
@@ -1152,7 +1170,7 @@ refused to start (2, the recorder's own "not starting"), crashed (anything else)
 **Test.** `test_pulsenest/pulsenest_session_test.py`: the model with synthetic `$CFG`/`$M4`/`$VN1`
 datagrams and a temporary configs folder (matching, ambiguity, a new DHCP lease, a broken file,
 the command lines), then the real window offscreen with a fake hub client and a fake spawner
-(START once, never twice, no START ALL, the lab button, RELOAD keeping a process, the monitor's own
+(START once, never twice, no START ALL, the ticks with START / STOP SELECTED, the lab button, RELOAD keeping a process, the monitor's own
 console, the client closed and the processes left alone at close).
 
 **The network (2026-10-16).** Every board and phone sends to `192.168.137.1`, the address Windows

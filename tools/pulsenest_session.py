@@ -67,6 +67,12 @@ MB_PER_MIN_PER_BOARD = 17     # measured (docs/hospital_runbook.md section 1): .
 DISK_FLOOR_GB        = 2      # the recorder refuses to start below this
 LOST_S               = 5.0    # the recorder's own header says SILENT after 5 s without a datagram
 DRAIN_MS, REFRESH_MS = 50, 1000
+# START SELECTED starts its recorders this far apart. A session directory is named
+# <subject>_<site>_<date>_<time to the second>, and the recorder refuses a directory that exists:
+# six files on one subject started in the same second would leave one session and five refusals
+# (Alex, 2026-12-02). Two seconds, not one: what must differ is the second in which each recorder
+# CREATES its session, after Python and Qt have loaded, and that time is not the same twice.
+START_GAP_MS = 2000
 ID_KEYS = ("board", "mac", "fw", "lib", "build", "libsha", "elfsha")   # as tools/udp_fw_versions.py
 
 BG, FG, FG_DIM, AMBER = "#121212", "#E0E0E0", "#9A9A9A", "#FFB000"
@@ -229,10 +235,11 @@ class Fleet:
 # ── the cots: one TOML each ────────────────────────────────────────────────────────────────
 
 class Cot:
-    __slots__ = ("path", "name", "cfg", "error", "proc", "started_at")
+    __slots__ = ("path", "name", "cfg", "error", "proc", "started_at", "stop_file")
 
     def __init__(self, path):
         self.path, self.name = path, os.path.basename(path)
+        self.stop_file = None       # the recorder closes its session when this file appears
         self.cfg, self.error, self.proc, self.started_at = None, "", None, None
         try:
             self.cfg = load_session_config(path)
@@ -258,6 +265,11 @@ class Cot:
     @property
     def running(self):
         return self.proc is not None and self.proc.poll() is None
+
+    @property
+    def selectable(self):
+        """Can it carry a tick for START / STOP SELECTED: a file that reads, and not the template."""
+        return bool(self.cfg) and not self.is_example
 
 
 def ended_text(rc):
@@ -313,8 +325,22 @@ def out_args(sessions_dir):
     return ["--out", sessions_dir]
 
 
+def stop_args(cot):
+    """--stop-file for a cot started from this window: how STOP SELECTED asks its recorder to close."""
+    return ["--stop-file", cot.stop_file] if cot.stop_file else []
+
+
+def new_stop_file():
+    """A path that does not exist, unique to one START of one cot."""
+    fd, path = tempfile.mkstemp(prefix="pulsenest_stop_", suffix=".flag")
+    os.close(fd)
+    os.remove(path)
+    return path
+
+
 def cot_command(cot, hub, sessions_dir=SESSIONS_DIR):
-    return [windowed_python(), RECORDER_GUI, "--config", cot.path, *hub_args(hub), *out_args(sessions_dir)]
+    return [windowed_python(), RECORDER_GUI, "--config", cot.path, *stop_args(cot),
+            *hub_args(hub), *out_args(sessions_dir)]
 
 
 def monitor_command(hub):
@@ -487,7 +513,8 @@ class Launcher(QtWidgets.QMainWindow):
     )
     COT_TIPS = (
         "The .toml file, one per kit (board + phone). Its name is not used anywhere: "
-        "example.toml is the template and cannot be started.",
+        "example.toml is the template and cannot be started. The tick marks the file for "
+        "START SELECTED and STOP SELECTED below; it does nothing by itself.",
         "The coded subject in the file ([subject] id). Missing = add it to the file before "
         "START: the recorder refuses to start without one.",
         "The MAC suffix the file names (`board`). The session records that board only.",
@@ -514,6 +541,9 @@ class Launcher(QtWidgets.QMainWindow):
         self._sessions_note = sessions_note      # amber: a remembered folder that is not there
         self.fleet = Fleet()
         self.cots = []
+        self.selected = set()    # paths of the ticked files (not remembered: a new run starts unticked)
+        self._start_queue = []   # paths START SELECTED still has to start, one every START_GAP_MS
+        self._start_timer = QtCore.QTimer(self, interval=START_GAP_MS, timeout=self._start_next)
         self.extra = {}          # "monitor"/"viewer" -> Popen
         self._net_checked = 0.0  # when laptop_ips() was last read (monotonic)
         self._net_up = None      # None until the first read
@@ -658,6 +688,7 @@ class Launcher(QtWidgets.QMainWindow):
         head.addStretch(1)
         g2.addLayout(head)
         self.table = self._table(self.COT_COLS, self.COT_TIPS)
+        self.table.itemChanged.connect(self._cot_ticked)
         self.table.setToolTip("One row per .toml in the folder. A session reads its file once, "
                               "at START; edit before, not after.")
         g2.addWidget(self.table)
@@ -680,6 +711,29 @@ class Launcher(QtWidgets.QMainWindow):
                                    "whether a probe has moved. Read-only. Optional -- the recorder "
                                    "window shows its own waveform.")
         self.btn_viewer.clicked.connect(lambda: self.start_extra("viewer"))
+        # START / STOP SELECTED (Alex, 2026-12-02): six boards on one subject are six files, and
+        # six clicks. The tick is the answer to why START ALL COTS went (2026-10-15): nothing
+        # starts that was not ticked. Two buttons, not one that changes its mind: with some of
+        # the ticked sessions running and some not, one button could not say which it would do.
+        self.btn_start_sel = QtWidgets.QPushButton("START SELECTED")
+        self.btn_start_sel.setToolTip("START for every ticked file that is not running: one recorder "
+                                      "window each, exactly as its own START button, one every "
+                                      f"{START_GAP_MS / 1000:.0f} s, top to bottom. The wait is needed: a "
+                                      "session folder is named to the second, and two sessions of one "
+                                      "subject cannot share a name. Tick a file in its first column."
+                                      "\n\nSource: Launcher.start_selected(), START_GAP_MS.")
+        self.btn_start_sel.clicked.connect(self.start_selected)
+        self.btn_stop_sel = QtWidgets.QPushButton("STOP SELECTED")
+        self.btn_stop_sel.setToolTip("Closes the session of every ticked file that is running, after "
+                                     "ONE question for all of them: each recorder closes its files "
+                                     "cleanly and its window goes, as with its own STOP SESSION. "
+                                     "Only sessions started from this window, in this run of it; "
+                                     "any other is stopped from its own window.\n\n"
+                                     "Source: Launcher.stop_selected() -> the recorder's --stop-file.")
+        self.btn_stop_sel.clicked.connect(self.stop_selected)
+        for b in (self.btn_start_sel, self.btn_stop_sel):
+            row.addWidget(b)
+        row.addSpacing(24)
         for b in (self.btn_lab, self.btn_monitor, self.btn_viewer):
             row.addWidget(b)
         row.addStretch(1)
@@ -785,7 +839,10 @@ class Launcher(QtWidgets.QMainWindow):
         self.cots = cots_in(self.configs_dir)
         for c in self.cots:                      # a reload must not forget a process we started
             if c.path in running:
-                c.proc, c.started_at = running[c.path].proc, running[c.path].started_at
+                old = running[c.path]
+                c.proc, c.started_at, c.stop_file = old.proc, old.started_at, old.stop_file
+        # a tick does not outlive its file, nor a file that no longer reads
+        self.selected &= {c.path for c in self.cots if c.selectable}
         self.table.setRowCount(len(self.cots))
         for r, cot in enumerate(self.cots):
             btn = QtWidgets.QPushButton("START")
@@ -852,9 +909,43 @@ class Launcher(QtWidgets.QMainWindow):
         self.btn_monitor.setEnabled(not self._extra_running("monitor"))
         self.btn_viewer.setEnabled(not self._extra_running("viewer"))
         self.btn_lab.setEnabled(not self._extra_running("lab"))
+        ticked = [c for c in self.cots if c.path in self.selected]
+        to_start = len([c for c in ticked if not c.running])
+        to_stop = len([c for c in ticked if c.running and c.stop_file])
+        self.btn_start_sel.setText(f"STARTING\u2026 {len(self._start_queue)} to go" if self._start_queue
+                                   else f"START SELECTED ({to_start})" if to_start else "START SELECTED")
+        self.btn_stop_sel.setText(f"STOP SELECTED ({to_stop})" if to_stop else "STOP SELECTED")
+        self.btn_start_sel.setEnabled(to_start > 0 and not self._start_queue)
+        self.btn_stop_sel.setEnabled(to_stop > 0)
+
+    def _cot_ticked(self, item):
+        """The operator ticked or unticked a file (column 0). Our own rewrites of the row are
+        made with the table's signals blocked, so this is only ever a person."""
+        if item.column() != 0 or not 0 <= item.row() < len(self.cots):
+            return
+        cot = self.cots[item.row()]
+        if not cot.selectable:
+            return
+        if item.checkState() == QtCore.Qt.Checked:
+            self.selected.add(cot.path)
+        else:
+            self.selected.discard(cot.path)
+        self.refresh()
 
     def _cot_row(self, r, cot):
-        self.table.setItem(r, 0, _item(cot.name, FG_DIM if cot.is_example else None))
+        blocked = self.table.blockSignals(True)       # this is not the operator ticking a box
+        try:
+            self._cot_row_items(r, cot)
+        finally:
+            self.table.blockSignals(blocked)
+
+    def _cot_row_items(self, r, cot):
+        name = _item(cot.name, FG_DIM if cot.is_example else None)
+        if cot.selectable:           # a box is drawn only for an item that has a check state
+            name.setCheckState(QtCore.Qt.Checked if cot.path in self.selected else QtCore.Qt.Unchecked)
+        else:
+            name.setFlags(name.flags() & ~QtCore.Qt.ItemIsUserCheckable)
+        self.table.setItem(r, 0, name)
         if cot.error:
             self.table.setItem(r, 1, _item(cot.error, RED))
             for c in (2, 3, 4):
@@ -967,8 +1058,55 @@ class Launcher(QtWidgets.QMainWindow):
     def start_cot(self, cot):
         if cot.running or not cot.cfg:
             return
+        cot.stop_file = new_stop_file()
         cot.proc = spawn(cot_command(cot, self.hub, self.sessions_dir))
         cot.started_at = time.time()
+        self.refresh()
+
+    def start_selected(self):
+        """START for every ticked file that is not running, in the table's order: the first now,
+        the rest one every START_GAP_MS (see there). A file unticked, removed or started by hand
+        while it waits is skipped when its turn comes."""
+        if self._start_queue:
+            return
+        self._start_queue = [c.path for c in self.cots if c.path in self.selected and not c.running]
+        self._start_next()
+
+    def _start_next(self):
+        while self._start_queue:
+            path = self._start_queue.pop(0)
+            cot = next((c for c in self.cots if c.path == path), None)
+            if cot is not None and path in self.selected and cot.cfg and not cot.running:
+                self.start_cot(cot)
+                break
+        if self._start_queue:
+            self._start_timer.start()
+        else:
+            self._start_timer.stop()
+        self.refresh()
+
+    def stop_selected(self):
+        """Ask once, then ask every ticked running recorder to close its session: its stop file
+        appears and it closes cleanly within a tick of its own (never a kill: a killed recorder
+        leaves a session without SESSION_END)."""
+        cots = [c for c in self.cots if c.path in self.selected and c.running and c.stop_file]
+        if not cots:
+            return
+        ask = QtWidgets.QMessageBox.question(
+            self, "stop the selected sessions?",
+            f"Close every file of {len(cots)} session(s) and their windows?\n\n"
+            + "\n".join(f"    {c.name}  ({c.field('subject')}, board {c.field('board')})" for c in cots)
+            + "\n\nNothing is lost either way; this only asks because a session cannot be resumed "
+              "into the same files.",
+            QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No, QtWidgets.QMessageBox.No)
+        if ask != QtWidgets.QMessageBox.Yes:
+            return
+        for cot in cots:
+            try:
+                open(cot.stop_file, "w").close()
+            except OSError as exc:
+                QtWidgets.QMessageBox.warning(self, "could not ask a session to stop",
+                                              f"{cot.name}: {exc}\nStop it from its own window.")
         self.refresh()
 
     def start_extra(self, key):
@@ -989,6 +1127,7 @@ class Launcher(QtWidgets.QMainWindow):
         s.sync()
         self._drain_timer.stop()
         self._refresh_timer.stop()
+        self._start_timer.stop()
         self.client.close()
         event.accept()        # the processes started here are detached: they keep running
 
