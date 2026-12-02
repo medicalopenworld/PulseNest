@@ -79,10 +79,14 @@ What it draws, and why those choices:
   as the orange line going down long before the waveform's shape says so. Its axis is the right
   one and is independent of the waveform's: the wheel or a drag on the plot zooms the waveform
   (and X, for both), the wheel or a drag on the right axis zooms the PI alone.
+- **R on the same band too, against a second right axis** (2026-12-03, Alex): the R the board
+  publishes (field 12), in green, on an axis of its own to the right of the PI's. PI and R do not
+  share a scale (PI 0.2 to 10 %, R 0.4 to 1.2), so one axis for both would flatten one of them.
+  The wheel or a drag on the green axis zooms R alone. No R yet (0) is a gap in the line.
 - **A manual zoom is remembered** (2026-12-02, Alex): per board, by MAC, in fleet_ppg_viewer.ini
-  (group `zoom`). Three ranges, each saved only while it is manual: the waveform's Y, the PI's Y
-  and the band's X. An axis left on automatic is not in the file and comes back automatic. The
-  small `A` at the bottom left of a band puts its three ranges back on automatic and forgets
+  (group `zoom`). Four ranges, each saved only while it is manual: the waveform's Y, the PI's Y,
+  R's Y and the band's X. An axis left on automatic is not in the file and comes back automatic. The
+  small `A` at the bottom left of a band puts its four ranges back on automatic and forgets
   them. Choosing another SECONDS ON SCREEN resets every band's X, as it always did.
 - **The bands can be reordered** (2026-12-02, Alex): two small buttons, up and down, at the right
   end of each band swap it with its neighbour, and the whole row moves — waveform, numbers and
@@ -133,6 +137,7 @@ from pulsenest.fleet_widgets import (make_stats_widget, panel_width, stats_cell_
 
 REDRAW_MS    = 100
 PI_COLOUR    = "#FFA030"     # the PI curve and its axis, on the right
+R_COLOUR     = "#5FD38D"     # the R curve and its axis, to the right of the PI's
 DRAIN_MS     = 20
 # What the SECONDS ON SCREEN selector offers. 5 s shows the shape of each beat; 30-120 s a breath
 # hold from start to recovery; 300 s the whole of one. At 50 Hz on screen (fleet_trace.DECIM) 300 s
@@ -177,6 +182,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.band_rows = {}      # ip -> its layout row, kept apart so drop_band() stays simple
         self.movers = {}         # ip -> the proxy holding its up / down buttons
         self.pi_parts = {}       # ip -> (ViewBox, PlotCurveItem) of the PI overlay
+        self.r_parts = {}        # ip -> (ViewBox, PlotCurveItem, AxisItem, follow) of the R overlay
         # The order of the bands, top to bottom, as MAC keys (2026-12-02). Saved at every move.
         self._order = self._load_order()
         self._next_row = 0       # monotonic: see band_for()
@@ -312,6 +318,9 @@ class Viewer(QtWidgets.QMainWindow):
         self._zoom_dirty.discard(ip)
         if pi_parts is not None:
             self.layout_widget.scene().removeItem(pi_parts[0])
+        r_parts = self.r_parts.pop(ip, None)
+        if r_parts is not None:
+            self.layout_widget.scene().removeItem(r_parts[0])
         if band is not None:
             for item in band[:1] + band[2:] + (mover,):   # the curve is in the plot
                 if item is not None:
@@ -367,18 +376,37 @@ class Viewer(QtWidgets.QMainWindow):
         pi_view.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
         main_view = plot.getViewBox()
 
-        def follow(_=None, pi_view=pi_view, main_view=main_view):
-            pi_view.setGeometry(main_view.sceneBoundingRect())
-            pi_view.linkedViewChanged(main_view, pi_view.XAxis)
+        # R the same way, on a second right axis (2026-12-03): the PlotItem has one right axis only,
+        # so this one is an AxisItem of its own in the next column of the plot's inner grid (row 2 is
+        # the row of the view box). PI and R do not share a scale, hence not one axis for both.
+        r_view = pg.ViewBox()
+        r_view.setZValue(-10)
+        r_axis = pg.AxisItem("right")
+        plot.layout.addItem(r_axis, 2, 3)
+        r_axis.linkToView(r_view)
+        r_axis.setLabel("R", color=R_COLOUR)
+        r_axis.setPen(R_COLOUR)
+        r_axis.setTextPen(R_COLOUR)
+        self.layout_widget.scene().addItem(r_view)
+        r_view.setXLink(plot)
+        r_curve = pg.PlotCurveItem(pen=pg.mkPen(R_COLOUR, width=1), connect="finite")
+        r_view.addItem(r_curve)
+        r_view.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
+
+        def follow(_=None, views=(pi_view, r_view), main_view=main_view):
+            for v in views:
+                v.setGeometry(main_view.sceneBoundingRect())
+                v.linkedViewChanged(main_view, v.XAxis)
 
         main_view.sigResized.connect(follow)
         follow()
         self.pi_parts[ip] = (pi_view, pi_curve)
+        self.r_parts[ip] = (r_view, r_curve, r_axis, follow)
         # A manual zoom is saved half a second after the last wheel step or drag (2026-12-02).
-        for view in (main_view, pi_view):
+        for view in (main_view, pi_view, r_view):
             view.sigRangeChangedManually.connect(lambda *_, ip=ip: self._zoom_touched(ip))
         plot.autoBtn.clicked.connect(lambda *_, ip=ip: self.reset_zoom(ip))
-        plot.autoBtn.setToolTip("Back to automatic: waveform Y, PI Y and the seconds on screen.\n"
+        plot.autoBtn.setToolTip("Back to automatic: waveform Y, PI Y, R Y and the seconds on screen.\n"
                                 "The saved zoom of this board is forgotten.\n\n"
                                 "Source: Viewer.reset_zoom() -> group zoom of fleet_ppg_viewer.ini.")
         numbers = self.layout_widget.addLabel("", row=row, col=1, justify="right")
@@ -549,7 +577,11 @@ class Viewer(QtWidgets.QMainWindow):
             plot.setTitle(tr.title(now), color=tr.state_colour(now), size="11pt")
             ago = [t - now for t in tr.t]
             curve.setData(ago, list(tr.y))
+            # The waveform's view can MOVE without changing size (an axis next to it gets wider),
+            # and sigResized does not say so: put the two overlays over it at every redraw.
+            self.r_parts[ip][3]()
             self.pi_parts[ip][1].setData(ago, list(tr.pi))
+            self.r_parts[ip][1].setData(ago, list(tr.r))
             if scale is None:
                 scale = self._numbers_scale(tr, now, numbers.item)
             numbers.item.setHtml(tr.numbers_html(now, scale))
@@ -640,7 +672,7 @@ class Viewer(QtWidgets.QMainWindow):
 
     # ── manual zoom, persisted per MAC (2026-12-02) ──
     _ZOOM_GROUP = "zoom"
-    _ZOOM_PARTS = ("x", "y", "pi")       # the band's X, the waveform's Y, the PI's Y
+    _ZOOM_PARTS = ("x", "y", "pi", "r")  # the band's X, the waveform's Y, the PI's Y, R's Y
 
     @staticmethod
     def encode_zoom(parts):
@@ -686,6 +718,9 @@ class Viewer(QtWidgets.QMainWindow):
             parts["y"] = tuple(y)
         if not pi_view.autoRangeEnabled()[1]:
             parts["pi"] = tuple(pi_view.viewRange()[1])
+        r_view = self.r_parts[ip][0]
+        if not r_view.autoRangeEnabled()[1]:
+            parts["r"] = tuple(r_view.viewRange()[1])
         return parts
 
     def _apply_saved_zoom(self, ip, tr):
@@ -703,6 +738,8 @@ class Viewer(QtWidgets.QMainWindow):
             plot.setYRange(*saved["y"], padding=0)          # turns the Y auto-range off
         if "pi" in saved and "pi" not in now:
             pi_view.setYRange(*saved["pi"], padding=0)
+        if "r" in saved and "r" not in now:
+            self.r_parts[ip][0].setYRange(*saved["r"], padding=0)
         if now:
             self._save_zoom(ip)
 
@@ -734,7 +771,7 @@ class Viewer(QtWidgets.QMainWindow):
         s.endGroup()
 
     def reset_zoom(self, ip):
-        """The band's `A` button: the three ranges back on automatic, and the saved zoom gone.
+        """The band's `A` button: the four ranges back on automatic, and the saved zoom gone.
         pyqtgraph's own handler has already put the waveform's two axes on auto-range; X goes
         back to the selector's seconds, which is this window's meaning of automatic."""
         if ip not in self.bands:
@@ -743,6 +780,7 @@ class Viewer(QtWidgets.QMainWindow):
         plot.setXRange(-self.window_s, 0, padding=0)
         plot.enableAutoRange(axis="y", enable=True)
         pi_view.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
+        self.r_parts[ip][0].enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
         self._save_zoom(ip)
 
     def closeEvent(self, event):

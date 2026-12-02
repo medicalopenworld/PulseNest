@@ -31576,3 +31576,20 @@ salvo este bloque.
   de cada mano, retraso y diferencia sin base ni retraso), `block3_before_after_cold.png` (la diferencia frente
   al PI, antes y después del frío profundo) y `block1_right_hand.png` (mano derecha del bloque 1 frente a su PI).
   Sin commitear.
+
+- **[desarrollo] 2026-12-03 — `fleet_ppg_viewer.py` dibuja también R (Alex: «quiero ver también R (además de
+  PI)»).** Curva verde del R publicado (`$M4` campo 12) contra un segundo eje derecho propio, a la derecha del
+  del PI: PI (0,2-10 %) y R (0,4-1,2) no comparten escala y un solo eje aplastaría uno de los dos. R = 0 (aún sin
+  R) es un hueco. La rueda o el arrastre sobre el eje verde amplía solo R; su zoom manual se guarda por MAC como
+  parte `r` del grupo `zoom`, y la `A` lo devuelve a automático. `BoardTrace.r` nuevo. Spec al día. Sin commitear.
+  Añadido al probarlo: la vista de la onda puede MOVERSE sin cambiar de tamaño (un eje vecino se ensancha) y
+  `sigResized` no lo avisa, así que las curvas superpuestas (PI y R) quedaban desplazadas unos píxeles; ahora se
+  recolocan en cada redibujado. Pruebas 121/121 sin tarjetas; captura sin pantalla (sin texto), no visto en vivo.
+
+- **[desarrollo] 2026-12-03 — Observación de Alex en el visor con R (anotada tal cual).** Visor con R probado por
+  Alex: «parece que va bien». **Desde que deja de respirar hasta que aparece el pico en R pasan 2 minutos (120 s).**
+  A simple vista, sin medida grabada; falta saber cuánto duró la apnea y en qué mano o estado de perfusión. No es
+  el retraso entre manos de los informes (4-54 s, medido entre dos sitios y con tope de búsqueda de 60 s): es el
+  tiempo absoluto desde el inicio de la apnea, que suma lo que tarda en caer la saturación arterial, el resto de
+  la apnea y el tránsito hasta el dedo. Consecuencia para el análisis: una ventana de 2 min no contiene un ciclo
+  completo de apnea si el ciclo dura eso o más.

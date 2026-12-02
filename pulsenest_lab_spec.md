@@ -1164,14 +1164,21 @@ plot's view by `sigResized` and placed below the layout (z −10), so the wheel 
 act on the waveform's view (and on X for both) and the wheel and drag on the right axis act on the PI
 alone. Both Y axes auto-range until the user zooms.
 
+**R on a second right axis (2026-12-03, Alex).** Each band also draws the R the board publishes (`$M4`
+field 12), in green (`R_COLOUR`), against a Y axis of its own to the right of the PI's. `BoardTrace.r`
+holds it beside `y`; a frame without it, or R = 0 (no R yet), is a NaN, drawn as a gap. A third `ViewBox`,
+built like the PI's; a `PlotItem` has one right axis only, so R's is an `AxisItem` of its own in column 3
+of the plot's inner grid. Two axes and not one because PI (0.2 to 10 %) and R (0.4 to 1.2) do not share a
+scale. The wheel and drag on the green axis act on R alone; it auto-ranges until the user zooms.
+
 **A manual zoom is remembered (2026-12-02).** Per board, by MAC, in `fleet_ppg_viewer.ini`, group `zoom`:
-`<MAC>=x=lo:hi;y=lo:hi;pi=lo:hi`, with only the parts that are manual (`x` the band's seconds, `y` the
-waveform's axis, `pi` the PI's axis). Y is manual when its auto-range is off; X never auto-ranges in this
+`<MAC>=x=lo:hi;y=lo:hi;pi=lo:hi;r=lo:hi`, with only the parts that are manual (`x` the band's seconds, `y`
+the waveform's axis, `pi` the PI's axis, `r` R's axis). Y is manual when its auto-range is off; X never auto-ranges in this
 window, so it is manual when it differs from the selector's (−window, 0). Saved 500 ms after the last
 wheel step or drag (`sigRangeChangedManually`) and again on close (a range typed in pyqtgraph's context
 menu emits no signal). Restored once per band when the board's `$CFG` names its MAC; an axis already
 zoomed in that band keeps what it has. An axis on automatic is not in the file. The band's `A` button
-puts its three ranges back on automatic (X to the selector's seconds) and removes the board's entry.
+puts its four ranges back on automatic (X to the selector's seconds) and removes the board's entry.
 Choosing another SECONDS ON SCREEN resets every band's X and keeps a manual Y.
 
 Verified by `test_pulsenest/fleet_ppg_viewer_test.py` (114 offline checks since 2026-12-02, 76 since v1.94, no hub and no board: the field it

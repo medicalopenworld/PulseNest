@@ -451,6 +451,34 @@ check(len(pi_curve.getData()[0]) == len(pi_tr.t) and plot0.getAxis("right").isVi
 check(abs(pi_view.viewRange()[0][0] - plot0.viewRange()[0][0]) < 1e-6
       and abs(pi_view.sceneBoundingRect().top() - plot0.getViewBox().sceneBoundingRect().top()) <= 1,
       "and that view shares the band's X range and sits exactly over the waveform")
+# ── R on a second right axis (2026-12-03) ─────────────────────────────────────────────────
+for v in ("0.6500", "0.6400", "0.0000"):
+    for _ in range(T.DECIM):
+        pi_tr.feed(frame("1.0e-05", extra={T.R_FIELD: v}), time.monotonic())
+check(list(pi_tr.r)[-3:-1] == [0.65, 0.64] and pi_tr.r[-1] != pi_tr.r[-1] and len(pi_tr.r) == len(pi_tr.t),
+      "the trace keeps R beside the waveform, and R = 0 (none yet) is a gap", str(list(pi_tr.r)[-3:]))
+six.redraw()
+app.processEvents()
+for _ in range(3):
+    six.redraw()
+    app.processEvents()      # the new axis changes the plot's inner layout: let it settle
+r_view, r_curve, r_axis = six.r_parts["10.0.6.0"][:3]
+check(len(r_curve.getData()[0]) == len(pi_tr.t) and r_axis.linkedView() is r_view and r_axis.isVisible()
+      and r_axis is not plot0.getAxis("right") and plot0.getAxis("right").linkedView() is pi_view,
+      "R is drawn against a second right axis of its own; the PI keeps the first")
+_gp, _gr, _gv = (i.mapRectToScene(i.rect()) for i in (plot0.getAxis("right"), r_axis, plot0.getViewBox()))
+check(_gr.left() >= _gp.right() - 1 and _gp.left() >= _gv.right() - 1
+      and abs(r_view.viewRange()[0][0] - plot0.viewRange()[0][0]) < 1e-6
+      and all(abs(v.sceneBoundingRect().left() - _gv.left()) <= 1 and abs(v.sceneBoundingRect().top() - _gv.top()) <= 1
+              for v in (r_view, pi_view)),
+      "that axis is to the right of the PI's, and the R and PI views sit exactly over the waveform",
+      f"{_gp} {_gr} {_gv} {r_view.sceneBoundingRect()} {pi_view.sceneBoundingRect()}")
+r_view.setYRange(0.5, 0.9, padding=0)
+check(six.manual_zoom("10.0.6.0").get("r") == (0.5, 0.9), "a manual R range is one of the saved zoom parts",
+      str(six.manual_zoom("10.0.6.0")))
+six.reset_zoom("10.0.6.0")
+check("r" not in six.manual_zoom("10.0.6.0") and r_view.autoRangeEnabled()[1], "and the A button puts R back on automatic")
+check(V.Viewer.decode_zoom("r=0.5:0.9;pi=1:3") == {"pi": (1.0, 3.0), "r": (0.5, 0.9)}, "the zoom text carries r")
 # ── a manual zoom is remembered per board (2026-12-02) ────────────────────────────────────
 def saved_zoom():
     s = QtCore.QSettings(V.SETTINGS_FILE, QtCore.QSettings.IniFormat)
@@ -503,6 +531,7 @@ check(saved_zoom() == {"ABABABABAB01": "y=0:1"} and near(zv.viewRange()[0], (-30
 zoo.close()
 six.drop_band("10.0.6.0")
 check("10.0.6.0" not in six.pi_parts and pi_view.scene() is None, "a dropped band takes its PI view with it")
+check("10.0.6.0" not in six.r_parts and r_view.scene() is None, "and its R view")
 six.close()
 
 odd = V.Viewer(("127.0.0.1", 15999), 7.0)
