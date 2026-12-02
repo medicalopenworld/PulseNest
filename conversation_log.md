@@ -31523,3 +31523,56 @@ salvo este bloque.
   los demás uno cada 2 s (`START_GAP_MS`), de arriba abajo. Dos segundos y no uno: lo que tiene que diferir es el
   segundo en que cada grabador crea su sesión, después de cargar Python y Qt, y ese tiempo varía. Pruebas del
   lanzador 98/98. Sin commitear.
+
+- **[desarrollo] 2026-12-02 — Prueba de seis dedos grabada y analizada.** Dos bloques (20:12-20:46 y 20:50-21:26),
+  doce sesiones, arrancadas y paradas con START / STOP SELECTED (carpetas a 2 s, `reason=launcher`: funciona con
+  grabadores reales). Script `experiments/six_finger_two_hand_20261202.py`; informe abierto §2c. **Secuencia
+  confirmada por el PI:** bloque 1 como el 30-nov (derecha de PI 0,4-0,5 % a 2-4 %, izquierda de 4-7 % a sin
+  pulso); bloque 2 al revés (izquierda de 0,1-0,7 % a 2-6 %, derecha de 1,3-2,1 % a 0,2 %). Apneas profundas
+  (medias de 2 min hasta 85 %). **El criterio fijado no es evaluable:** en el bloque 2 la mano derecha nunca fue
+  referencia válida (r < 0,99 desde el primer minuto), así que la izquierda calentándose no tiene ninguna ventana.
+  La regla de referencia se relajó al ver los datos (2 de 3 sondas con r ≥ 0,99). Lo que sí sale: (1) el exceso
+  con PI bajo se reproduce por tercera vez en la derecha con otros tres pares dedo/sonda (+3,6 a +6,7 con PI ~1 %,
+  +0,5 a +3,2 en la zona del criterio, +0,5 a +3 con PI 2,5-4 %) y no es la sonda: 744C, que leía alto en la
+  derecha el 30-nov, hoy en la izquierda coincide con sus vecinas dentro de 1 punto; (2) sin apoyo para «es el
+  sentido del cambio»: en la zona del criterio las ventanas con PI bajando no leen menos que las que suben (pocas
+  ventanas, no lo refuta); (3) la mano que se enfría también sube cuando r cae (derecha, bloque 2: hasta +3,3 con
+  r 0,93-0,96; el estimador da medio punto); (4) dedos de la misma mano: los tres de la izquierda coinciden dentro
+  de 1 punto, en la derecha 7484 (corazón) lee 1-4 puntos más que 8850 (anular) en los dos bloques; (5) retraso
+  entre manos 18-23 s con PI 1-2 %, 38-43 s con PI ~1 %. Fallo de diseño: cada mano es la referencia de la otra,
+  y solo sirve mientras la otra está caliente y estable. Avisos de muestras perdidas en el bloque 2 a las 20:56
+  (87A4 485, 8850 275, 7484 35). Sin commitear.
+
+- **[desarrollo] 2026-12-02 — Bloque 3 de la prueba de seis dedos: criterio escrito ANTES de abrir los datos.**
+  Propuesta de Alex tras los bloques 1 y 2: las dos manos calientes al empezar y enfriar una. Grabado 22:51-23:46
+  (seis sesiones `SUBJ01_ERRENIEGA_20261202_2250xx/2251xx`): derecha siempre caliente (referencia), izquierda
+  caliente, luego fría, y al final algo más caliente. Criterio: por sonda de la izquierda, base = mediana de D en
+  su tramo inicial de ventanas válidas con PI propio > 2,7 %; D' = D − base (medias de 2 min, referencia = sondas
+  de la derecha con r ≥ 0,99, al menos 2 de 3, desplazada por el retraso). (a) «lee de más con PI bajo» si la
+  mediana de D' en la zona PI 1,5-2,7 % con r ≥ 0,98 supera +1 punto en al menos dos de las tres sondas; «no» si
+  queda por debajo de +1 en las tres. (b) «sentido del cambio» si en esa zona la mediana con PI subiendo difiere
+  de la mediana con PI bajando en más de 1 punto y con el mismo signo en al menos dos sondas; «no es el sentido»
+  si queda dentro de 1 punto en las tres; no evaluable con menos de dos ventanas en algún lado. Sin umbral: D'
+  frente a r por debajo de la zona.
+
+- **[desarrollo] 2026-12-02 — Bloque 3 analizado** (`experiments/six_finger_two_hand_20261202.py`, informe §2d).
+  Como lo describe Alex: derecha a PI 2,5-13 % con r ≥ 0,99 todo el bloque (referencia válida en todas las
+  ventanas menos cuatro); izquierda de PI 4-8 % a 0,4-0,6 % (min 26-36) y de vuelta solo hasta 1,2-2,2 %.
+  **Por el criterio: (a) NO lee de más en la zona** (mediana de D' +0,50 / −0,16 / +0,17 en 825C / 87A4 / 744C);
+  **(b) no es el sentido local del PI** (825C +0,56 bajando / +0,34 subiendo; 744C +0,09 / +0,17; 87A4 no
+  evaluable). **Fuera del criterio (post hoc), lo que enseñan las ventanas:** con PI 1,0-2,7 % y r ≥ 0,98, antes
+  del frío profundo D' queda dentro de 1 punto de cero (medianas +0,3 / −0,3 / +0,1); después, con el mismo PI y
+  la misma r, +1,1 a +3,6 (medianas +2,3 / +2,5 / +2,4), en las tres sondas y durante los 16 minutos que quedan.
+  La lectura depende de por dónde ha pasado el dedo (o la sonda), no solo del PI. Es lo que el 30-nov y el bloque
+  1 enseñaban como «la mano que se calienta lee de más». Candidatos sin separar: temperatura de la sonda, tejido
+  tras el frío, deriva con el tiempo; la sesión acaba antes de que la mano vuelva a su estado inicial. Con las dos
+  manos calientes la izquierda lee 0,9-1,25 puntos más que la derecha, y 7484 lee 0,7-1,15 más que la media de su
+  mano en todas las ventanas. Retraso de la izquierda: 4-10 s con las dos calientes, 15-25 s con PI 1-2,5 %,
+  33-54 s por debajo de 1 %. Avisos de muestras perdidas en 825C y 87A4 (dos cada una). Sin commitear.
+
+- **[desarrollo] 2026-12-02 — Figuras de la prueba de seis dedos (Alex: «Hazme las gráficas principales»).**
+  `experiments/six_finger_two_hand_20261202.py` las escribe en
+  `captures/sessions/SUBJ01/SUBJ01_BIAS_ANALYSIS/20261202/figs/` (no versionadas): `block3_timeline.png` (PI y SpO2
+  de cada mano, retraso y diferencia sin base ni retraso), `block3_before_after_cold.png` (la diferencia frente
+  al PI, antes y después del frío profundo) y `block1_right_hand.png` (mano derecha del bloque 1 frente a su PI).
+  Sin commitear.

@@ -107,6 +107,94 @@ stretches where the reference hand was steady:
 - On the cooling hand, the one stretch with a weak pulse (82:5C, +2.6 to +3.0 points at r 0.865 against PI 2 %)
   is still above what the mix gives at that r (+1.4 to +1.8), by about a point.
 
+## 2c. Six fingers, two blocks in opposite directions (added 2026-12-02)
+
+`experiments/six_finger_two_hand_20261202.py`. Three probes per hand (left: 82:5C index, 87:A4 middle, 74:4C ring;
+right: 88:50 ring, 74:84 middle, 73:FC index), two blocks of 34 and 35 min, seed bags and ice, breath-holds, no
+notes, no reference oximeter. Criterion fixed before the session: 2 min windows with own PI 1.5-2.7 % and own
+r >= 0.98, D on a hand while it warms against D on the same hand while it cools.
+
+**Sequence, read from the PI.** Block 1 as on 2026-11-30: right hand from PI 0.4-0.5 % up to 2-4 %, left from
+4-7 % down to no pulse. Block 2 the other way: left from 0.1-0.7 % up to 2-6 %, right from 1.3-2.1 % down to 0.2 %.
+The breath-holds were deep: 2 min means of SpO2 down to 85 %.
+
+**Verdict: the criterion is not evaluable.** Each hand is the other's reference, and in block 2 the right hand
+never was one (r below 0.99 on its three probes from the first minute; it started at PI 1.3-2.1 %, not warm). The
+left hand warming has no valid window; the left hand cooling in block 1 has one. The reference rule had to be
+relaxed on seeing the data (two of the three probes with r >= 0.99) to have any window on the left hand at all.
+
+What the session does show:
+
+| | Windows | D, points (reference shifted by the lag) |
+|---|---|---|
+| Block 1, right hand, PI about 1 % (r 0.92-0.97) | 6 | +3.6 to +6.7 |
+| Block 1, right hand, criterion zone, PI rising | 5 | +0.5 to +3.2, median +2.0 |
+| Block 1, right hand, criterion zone, PI falling | 3 | +1.9 to +5.0, median +3.9 |
+| Block 1, right hand, PI 2.5-4 % | 5 | +0.5 to +3.0 |
+| Block 1, left hand cooling, criterion zone | 1 | +0.8 (-1.7 unshifted) |
+| Block 2, right hand cooling, PI 0.8-1.4 % (r 0.93-0.96) | 6 | +0.3 to +3.3 |
+
+- **The excess at low PI is reproduced a third time, and it is not the probe.** 74:4C read high on the right
+  hand on 2026-11-30; today it is on the left hand and agrees with its two neighbours within 1 point at PI 2-7 %.
+  The three probes now on the right hand read high while that hand is at PI 1-2 %.
+- **No support for "the direction of the change".** Inside the criterion zone, on the same hand and block, the
+  windows with PI falling read no lower than those with PI rising. Few windows, and the falling ones hold a deep
+  breath-hold: it does not refute it either.
+- **The cooling hand rises too when r drops.** Right hand in block 2: up to +3.3 at r 0.93-0.96, where the mix of
+  section 1 gives about half a point. On 2026-11-30 the cooling hand was flat, but there its r stayed at 0.98.
+- **Fingers of one hand differ.** The three of the left hand agree within 1 point. On the right, 74:84 (middle)
+  reads 1 to 4 points above 88:50 (ring) through both blocks, at similar PI and r. A finger-to-finger (or
+  probe-to-probe) offset as large as the effect being measured; not separated here.
+- **The lag between hands is confirmed:** 18 to 23 s with the colder hand at PI 1-2 %, 38 to 43 s at PI about 1 %
+  with r 0.94, a few seconds above PI 2.5 %.
+
+**Why the design fails.** A hand can only be measured while the other is warm and steady. A block that starts
+with one hand cold and the other half-warm has no reference for most of its length. A reference that does not
+take part (a site kept warm throughout) is what the two-hand design lacks.
+
+## 2d. One hand kept warm as the reference (block 3, added 2026-12-02)
+
+Proposed by Alex after 2c: both hands warm at the start, then cool one. Same script, same six probes, 55 min
+(22:51-23:46). Right hand untouched: PI 2.5-13 %, r 0.99 or more, a valid reference in all windows but four. Left
+hand from PI 4-8 % down in steps to 0.4-0.6 % (min 26-36), then back up to 1.2-2.2 % only. Deep breath-holds again.
+
+Criterion, written before opening the data: per left-hand probe, baseline = median D of its initial windows with
+own PI above 2.7 %; D' = D - baseline (2 min means, reference shifted by the lag). (a) "reads high at low PI" if
+the median D' in the zone (PI 1.5-2.7 %, r >= 0.98) is above +1 point on two of the three probes. (b) "direction"
+if in the zone the median with PI rising and with PI falling differ by more than 1 point on two probes.
+
+| | 82:5C | 87:A4 | 74:4C |
+|---|---|---|---|
+| Baseline D (both hands warm) | +0.87 | +1.25 | +1.00 |
+| (a) Median D' in the zone (windows) | +0.50 (9) | -0.16 (5) | +0.17 (5) |
+| (b) Zone, PI falling / rising | +0.56 / +0.34 | -0.16 / one window | +0.09 / +0.17 |
+
+**Verdict by the criterion: (a) does not read high in the zone; (b) not the local direction of PI** (87:A4 not
+evaluable in b).
+
+**What the criterion did not ask, and the windows show.** The zone mixes two stretches that do not agree:
+
+| D', windows with own PI 1.0-2.7 % and r >= 0.98 | 82:5C | 87:A4 | 74:4C |
+|---|---|---|---|
+| Before the deep cold (min 6-26) | -0.8 to +1.0, median +0.3 | -0.8 to +0.2, median -0.3 | -0.3 to +0.5, median +0.1 |
+| After it (min 38-54) | +1.1 to +2.8, median +2.3 | +1.4 to +3.4, median +2.5 | +1.5 to +3.6, median +2.4 |
+
+- Same PI, same r, the same finger and probe, the reference steady: the reading is 2 to 2.5 points higher after
+  the finger has been at PI 0.5 % for ten minutes than before, on the three probes, and it stays so for the 16
+  minutes that remain. Post hoc: this split was not in the criterion.
+- It is what 2026-11-30 and block 1 showed as "the warming hand reads high and the cooling hand does not". It is
+  not the warming as such (the local slope of PI makes no difference); it is the state after the cold.
+- On the way down, before the deep cold, D' stays within 1 point of zero down to PI 1 % with r 0.984-0.992. PI by
+  itself, between 1 and 2.7 %, does not make the probe read high.
+- With the pulse weak (PI 0.4-0.7 %, r 0.83-0.97) D' is -0.7 to +2.8, scattered.
+- Candidates, not separated: the probe's own temperature (the fingers were at room temperature or colder for 20
+  min; a LED's wavelength moves with temperature), the tissue after the cold (venous pooling, blood volume), or
+  a drift with time. The session ends before the hand is back to its first state, so "it goes away when the hand
+  is warm again" has not been seen.
+- With both hands warm the left hand reads 0.9 to 1.25 points above the right, and inside the right hand 74:84
+  reads 0.7 to 1.15 above the mean of the three in every window: steady offsets between fingers or probes.
+- Lag of the left hand against the right: 4-10 s with both warm, 15-25 s at PI 1-2.5 %, 33-54 s below 1 %.
+
 ## 3. What the two findings do to each other, and what they mean
 
 - **The delay distorts the comparisons** (Alex): comparing instantaneous values of two fingers at different
