@@ -74,6 +74,22 @@ What it draws, and why those choices:
   board's boxes come back on the next run as soon as its $CFG names its MAC. Every cell always carries a
   2 px border in its own background colour, in place of 2 px of padding, so a box changes colour
   only and the table does not move.
+- **PI on the same band, against a Y axis of its own on the right** (2026-12-02, Alex): the PI the
+  board publishes (field 13, %), in orange, over the same seconds. A pulse getting weaker shows
+  as the orange line going down long before the waveform's shape says so. Its axis is the right
+  one and is independent of the waveform's: the wheel or a drag on the plot zooms the waveform
+  (and X, for both), the wheel or a drag on the right axis zooms the PI alone.
+- **A manual zoom is remembered** (2026-12-02, Alex): per board, by MAC, in fleet_ppg_viewer.ini
+  (group `zoom`). Three ranges, each saved only while it is manual: the waveform's Y, the PI's Y
+  and the band's X. An axis left on automatic is not in the file and comes back automatic. The
+  small `A` at the bottom left of a band puts its three ranges back on automatic and forgets
+  them. Choosing another SECONDS ON SCREEN resets every band's X, as it always did.
+- **The bands can be reordered** (2026-12-02, Alex): two small buttons, up and down, at the right
+  end of each band swap it with its neighbour, and the whole row moves — waveform, numbers and
+  statistics. With one probe per finger the useful order is the hand's, not the order in which
+  the boards happened to boot. The order is **saved by MAC** in fleet_ppg_viewer.ini (`band_order`)
+  at every move; a board whose MAC is not in the saved order goes below those that are, in order
+  of first appearance, as before.
 
   It is a read-only `QTextEdit` in a proxy item rather than a drawn label, for three reasons
   that were all learned the hard way. A widget brings a real scrollbar. It clips itself, so
@@ -105,7 +121,7 @@ from pulsenest.net import UDP_DATA_PORT, banner, script_name  # noqa: E402
 from pulsenest.net import AUX_PREFIXES           # noqa: E402  (one rule, one place)
 from pulsenest.hub_client import HubClient                    # noqa: E402
 import pyqtgraph as pg                                        # noqa: E402
-from PyQt5 import QtCore, QtWidgets                           # noqa: E402
+from PyQt5 import QtCore, QtGui, QtWidgets                    # noqa: E402
 
 _fault_log = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "fleet_ppg_viewer_faulthandler.log"), "a")
@@ -116,11 +132,13 @@ from pulsenest.fleet_widgets import (make_stats_widget, panel_width, stats_cell_
                                      stats_columns, stats_width)
 
 REDRAW_MS    = 100
+PI_COLOUR    = "#FFA030"     # the PI curve and its axis, on the right
 DRAIN_MS     = 20
 # What the SECONDS ON SCREEN selector offers. 5 s shows the shape of each beat; 30-120 s a breath
 # hold from start to recovery; 300 s the whole of one. At 50 Hz on screen (fleet_trace.DECIM) 300 s
 # is 15 000 points per board, which pyqtgraph redraws at 10 Hz without effort.
-WINDOW_CHOICES_S = (5, 10, 15, 30, 60, 120, 300)
+WINDOW_CHOICES_S = (5, 10, 15, 30, 60, 120, 300, 600)
+MOVE_COL_W = 26          # the column of the up / down buttons
 SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "fleet_ppg_viewer.ini")
 
@@ -157,15 +175,29 @@ class Viewer(QtWidgets.QMainWindow):
         self.aux = set()       # IPs classified as auxiliary sources (AUX_PREFIXES): no band
         self.bands = {}          # ip -> (PlotItem, PlotDataItem, LabelItem, LabelItem)
         self.band_rows = {}      # ip -> its layout row, kept apart so drop_band() stays simple
+        self.movers = {}         # ip -> the proxy holding its up / down buttons
+        self.pi_parts = {}       # ip -> (ViewBox, PlotCurveItem) of the PI overlay
+        # The order of the bands, top to bottom, as MAC keys (2026-12-02). Saved at every move.
+        self._order = self._load_order()
         self._next_row = 0       # monotonic: see band_for()
         self._panel_w = panel_width()
         self._stats_w = stats_width()
         self._stats_cols = stats_columns()
+        self._numbers_room, self._numbers_scale_now = None, 1.0   # see _numbers_scale()
         # Boxed statistics cells, saved per board MAC like the lab saves SIGNAL STATS's (2026-10-20).
         # A band appears on a board's first datagram but its MAC only with its $CFG, so the saved
         # boxes are applied when the MAC becomes known (_apply_saved_boxes), once per MAC.
         self._saved_boxes = self._load_boxes()
         self._boxes_applied = set()
+        # Manual zoom ranges, saved per board MAC (2026-12-02). Applied like the boxes, when the
+        # MAC becomes known; _zoom_applied names the MAC each band already got its ranges for.
+        self._saved_zoom = self._load_zoom()
+        self._zoom_applied = {}
+        self._zoom_dirty = set()
+        self._zoom_timer = QtCore.QTimer(self)
+        self._zoom_timer.setSingleShot(True)
+        self._zoom_timer.setInterval(500)
+        self._zoom_timer.timeout.connect(self._flush_zoom)
         self.client = HubClient(script_name(__file__), hub=hub, control=False, log=print)
         self.client.connect()
 
@@ -179,7 +211,7 @@ class Viewer(QtWidgets.QMainWindow):
         # minimum on the window makes that state unreachable instead of detectable. (It is NOT
         # on the layout widget: that was the first attempt, and a QScrollArea around it only
         # moved the table behind a horizontal bar, which is the same invisibility with a handle.)
-        self.setMinimumWidth(self._panel_w + self._stats_w + MIN_PLOT_W + 24)   # + margins
+        self.setMinimumWidth(self._panel_w + self._stats_w + MOVE_COL_W + MIN_PLOT_W + 24)   # + margins
         self._empty = self.layout_widget.addLabel("waiting for a board…", color="#888888",
                                                   size="14pt")
 
@@ -215,8 +247,9 @@ class Viewer(QtWidgets.QMainWindow):
         self.window_s = float(seconds)
         for tr in self.traces.values():
             tr.window_s = self.window_s
-        for plot, *_ in self.bands.values():
+        for ip, (plot, *_) in self.bands.items():
             plot.setXRange(-self.window_s, 0, padding=0)
+            self._save_zoom(ip)             # a manual X is gone with it
 
     # ── the statistics panel ──────────────────────────────────────────────────────────────
     # ── settings ──────────────────────────────────────────────────────────────────────────
@@ -243,6 +276,8 @@ class Viewer(QtWidgets.QMainWindow):
         s = QtCore.QSettings(SETTINGS_FILE, QtCore.QSettings.IniFormat)
         s.setValue("geometry", self.saveGeometry())
         s.setValue("window_s", self.window_s)
+        for ip in list(self.bands):         # a range typed in the context menu emits no signal
+            self._save_zoom(ip)
 
     # ── network ───────────────────────────────────────────────────────────────────────────
     def drain(self):
@@ -271,9 +306,16 @@ class Viewer(QtWidgets.QMainWindow):
     def drop_band(self, ip):
         band = self.bands.pop(ip, None)
         self.band_rows.pop(ip, None)
+        mover = self.movers.pop(ip, None)
+        pi_parts = self.pi_parts.pop(ip, None)
+        self._zoom_applied.pop(ip, None)
+        self._zoom_dirty.discard(ip)
+        if pi_parts is not None:
+            self.layout_widget.scene().removeItem(pi_parts[0])
         if band is not None:
-            for item in band[:1] + band[2:]:   # plot, numbers, statistics; the curve is in the plot
-                self.layout_widget.removeItem(item)
+            for item in band[:1] + band[2:] + (mover,):   # the curve is in the plot
+                if item is not None:
+                    self.layout_widget.removeItem(item)
 
     def band_for(self, ip):
         if ip in self.bands:
@@ -297,15 +339,54 @@ class Viewer(QtWidgets.QMainWindow):
         # cannot meet its minimum does not shrink, it overflows past the edge of the view.
         plot.setMinimumWidth(MIN_PLOT_W)
         plot.setMinimumHeight(60)
+        # No preferred height of its own either (2026-12-02): a PlotItem prefers about 190 px, the
+        # layout grants preferred heights in order, and with six boards the first five took theirs
+        # and the sixth was left with the 60 px minimum, below the edge. At zero the rows share the
+        # window by their equal stretch, however many there are.
+        plot.setPreferredHeight(0)
         plot.showGrid(x=True, y=True, alpha=0.2)
         plot.setXRange(-self.window_s, 0, padding=0)
         plot.setLabel("bottom", "seconds ago")
         curve = plot.plot(pen=pg.mkPen("#44AAFF", width=1))
+        # PI over the same seconds, against the right axis (2026-12-02). A second ViewBox, as in
+        # pyqtgraph's MultiplePlotAxes example: X linked to the plot, Y its own. It sits BELOW the
+        # layout (z -10) so the plot area's wheel and drag still go to the waveform's view; the
+        # right axis is linked to this one, so a wheel or drag on that axis zooms the PI alone.
+        pi_view = pg.ViewBox()
+        pi_view.setZValue(-10)
+        plot.showAxis("right")
+        right = plot.getAxis("right")
+        right.linkToView(pi_view)
+        right.setLabel("PI %", color=PI_COLOUR)
+        right.setPen(PI_COLOUR)
+        right.setTextPen(PI_COLOUR)
+        self.layout_widget.scene().addItem(pi_view)
+        pi_view.setXLink(plot)
+        pi_curve = pg.PlotCurveItem(pen=pg.mkPen(PI_COLOUR, width=1), connect="finite")
+        pi_view.addItem(pi_curve)
+        pi_view.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
+        main_view = plot.getViewBox()
+
+        def follow(_=None, pi_view=pi_view, main_view=main_view):
+            pi_view.setGeometry(main_view.sceneBoundingRect())
+            pi_view.linkedViewChanged(main_view, pi_view.XAxis)
+
+        main_view.sigResized.connect(follow)
+        follow()
+        self.pi_parts[ip] = (pi_view, pi_curve)
+        # A manual zoom is saved half a second after the last wheel step or drag (2026-12-02).
+        for view in (main_view, pi_view):
+            view.sigRangeChangedManually.connect(lambda *_, ip=ip: self._zoom_touched(ip))
+        plot.autoBtn.clicked.connect(lambda *_, ip=ip: self.reset_zoom(ip))
+        plot.autoBtn.setToolTip("Back to automatic: waveform Y, PI Y and the seconds on screen.\n"
+                                "The saved zoom of this board is forgotten.\n\n"
+                                "Source: Viewer.reset_zoom() -> group zoom of fleet_ppg_viewer.ini.")
         numbers = self.layout_widget.addLabel("", row=row, col=1, justify="right")
         numbers.item.setTextWidth(self._panel_w)
         numbers.setMaximumWidth(self._panel_w)
         numbers.setMinimumWidth(0)
         numbers.setMinimumHeight(0)
+        numbers.setPreferredHeight(0)
         stats = QtWidgets.QGraphicsProxyWidget()
         edit = make_stats_widget(self._stats_w)
         # Click a cell: a yellow box on it, click again: gone (2026-10-20, Alex). Per board.
@@ -331,24 +412,155 @@ class Viewer(QtWidgets.QMainWindow):
         self.layout_widget.ci.layout.setColumnFixedWidth(1, self._panel_w)
         self.layout_widget.ci.layout.setColumnFixedWidth(2, self._stats_w)
         self.layout_widget.ci.layout.setColumnStretchFactor(0, 1)
+        mover = self._make_mover(ip)
+        self.layout_widget.ci.addItem(mover, row=row, col=3)
+        self.layout_widget.ci.layout.setColumnFixedWidth(3, MOVE_COL_W)
         self.bands[ip] = (plot, curve, numbers, stats)
         self.band_rows[ip] = row
+        self.movers[ip] = mover
         return self.bands[ip]
+
+    # ── the order of the bands (2026-12-02) ───────────────────────────────────────────────
+    def _make_mover(self, ip):
+        """The up / down buttons of one band, in a proxy like the statistics panel."""
+        box = QtWidgets.QWidget()
+        box.setObjectName("mover")
+        # Explicit colours: the scene is black, and a button left to the platform style (or to a
+        # blanket transparent background) is a black square on black -- seen on the first try.
+        box.setStyleSheet("QWidget#mover { background: transparent; }"
+                          "QToolButton { background: #3a3a3a; color: #e0e0e0; border: 1px solid #777777;"
+                          " border-radius: 3px; font-size: 9pt; }"
+                          "QToolButton:hover { background: #555555; }"
+                          "QToolButton:pressed { background: #777777; }")
+        col = QtWidgets.QVBoxLayout(box)
+        col.setContentsMargins(1, 0, 1, 0)
+        col.setSpacing(2)
+        col.addStretch(1)
+        for text, step, tip in (("\u25B2", -1, "Move this band up."), ("\u25BC", +1, "Move this band down.")):
+            b = QtWidgets.QToolButton()
+            b.setText(text)
+            b.setFixedSize(MOVE_COL_W - 4, 22)
+            b.setToolTip(tip + "\nThe whole row moves: waveform, numbers and statistics.\n"
+                         "The order is remembered per board (by MAC) in fleet_ppg_viewer.ini.\n\n"
+                         "Source: Viewer.move_band() -> group band_order.")
+            b.clicked.connect(lambda _=False, ip=ip, step=step: self.move_band(ip, step))
+            col.addWidget(b)
+        col.addStretch(1)
+        proxy = QtWidgets.QGraphicsProxyWidget()
+        proxy.setWidget(box)
+        proxy.setMinimumSize(0, 0)
+        proxy.setPreferredHeight(0)          # as the statistics panel: no say in the band's height
+        proxy.setMaximumWidth(MOVE_COL_W)
+        return proxy
+
+    def shown_order(self):
+        """The IPs of the bands, top to bottom, as they are laid out now."""
+        return sorted(self.band_rows, key=self.band_rows.get)
+
+    def _wanted_order(self):
+        """The IPs top to bottom as they should be: the saved order first (boards whose MAC is in
+        it), then the rest in order of first appearance."""
+        def key(ip):
+            tr = self.traces[ip]
+            k = self._mac_key(tr.mac) if tr.mac else None
+            return (self._order.index(k), 0.0) if k in self._order else (len(self._order), tr.first_seen)
+        return sorted((ip for ip in self.band_rows if ip in self.traces), key=key)
+
+    def _apply_order(self):
+        """Lay the bands out in the wanted order. The same layout rows are reused, handed out in
+        the new order, so no row is ever occupied twice (see band_for())."""
+        wanted = self._wanted_order()
+        if wanted == self.shown_order() or len(wanted) != len(self.band_rows):
+            return
+        rows = sorted(self.band_rows.values())
+        ci = self.layout_widget.ci
+        items = {ip: (self.bands[ip][0], self.bands[ip][2], self.bands[ip][3], self.movers[ip]) for ip in wanted}
+        for group in items.values():
+            for item in group:
+                ci.removeItem(item)
+        for ip, row in zip(wanted, rows):
+            for col, item in enumerate(items[ip]):
+                ci.addItem(item, row=row, col=col)
+            self.band_rows[ip] = row
+
+    def move_band(self, ip, step):
+        """Swap a band with its neighbour above (step -1) or below (+1) and save the new order.
+        Both boards must have named their MAC: the order is kept by MAC, and a board's $CFG
+        arrives within a second or two of its first datagram."""
+        order = self.shown_order()
+        if ip not in order:
+            return
+        i = order.index(ip)
+        j = i + step
+        if not 0 <= j < len(order):
+            return
+        if not (self.traces[order[i]].mac and self.traces[order[j]].mac):
+            return
+        order[i], order[j] = order[j], order[i]
+        shown = [self._mac_key(self.traces[x].mac) for x in order if self.traces[x].mac]
+        # Boards that are off today keep their place in the file, after the ones on screen.
+        self._order = shown + [k for k in self._order if k not in shown]
+        s = QtCore.QSettings(SETTINGS_FILE, QtCore.QSettings.IniFormat)
+        s.setValue("band_order", ";".join(self._order))
+        self._apply_order()
+
+    @staticmethod
+    def _load_order():
+        text = QtCore.QSettings(SETTINGS_FILE, QtCore.QSettings.IniFormat).value("band_order", "", type=str)
+        return [k for k in text.split(";") if k]
+
+    def _numbers_scale(self, tr, now, item):
+        """How much the numbers panel must shrink to fit a band (1.0 = bedside size). At full
+        size the two readings need about 190 px; a LabelItem will not be shorter than its text,
+        so with six boards the layout overflowed and the last band was left below the edge
+        (Alex, 2026-12-02). The panel's fonts follow the height a band really has instead.
+
+        Measured, not computed: the height of the text does not scale exactly with the font
+        (line spacing, the heart's table), so the scale is lowered until the panel, laid out
+        with the label's own font and width, fits. Cached per band height."""
+        lay = self.layout_widget.ci.layout
+        n = max(1, len(self.traces))
+        left, top, right, bottom = lay.getContentsMargins()
+        room = int((self.layout_widget.height() - top - bottom - lay.verticalSpacing() * (n - 1)) / n)
+        if room == self._numbers_room:
+            return self._numbers_scale_now
+        doc = QtGui.QTextDocument()
+        doc.setDefaultFont(item.font())
+        doc.setDocumentMargin(item.document().documentMargin())
+        scale = 1.0
+        while scale > 0.3:
+            doc.setHtml(tr.numbers_html(now, scale))
+            doc.setTextWidth(self._panel_w)
+            if doc.size().height() <= room:
+                break
+            scale -= 0.04
+        self._numbers_room, self._numbers_scale_now = room, scale
+        return scale
 
     def redraw(self):
         now = time.monotonic()
+        scale = None
         for ip, tr in sorted(self.traces.items(), key=lambda kv: kv[1].first_seen):
             tr.trim(now)
             fresh = tr.maybe_snapshot(now)
             plot, curve, numbers, stats = self.band_for(ip)
             fresh = self._apply_saved_boxes(tr) or fresh
+            self._apply_saved_zoom(ip, tr)
             plot.setTitle(tr.title(now), color=tr.state_colour(now), size="11pt")
-            curve.setData([t - now for t in tr.t], list(tr.y))
-            numbers.item.setHtml(tr.numbers_html(now))
+            ago = [t - now for t in tr.t]
+            curve.setData(ago, list(tr.y))
+            self.pi_parts[ip][1].setData(ago, list(tr.pi))
+            if scale is None:
+                scale = self._numbers_scale(tr, now, numbers.item)
+            numbers.item.setHtml(tr.numbers_html(now, scale))
+            # LabelItem raises its own minimum to its text on every resize; put it back, so the
+            # text (already scaled to fit) never decides the height of a band.
+            numbers.setMinimumHeight(0)
             # Only when the second closed. Rewriting the document ten times a second would cost
             # ten times the work for the same table, and it would fight the user's scrollbar.
             if fresh or stats.widget().document().isEmpty():
                 self._render_stats(stats, tr)
+        self._apply_order()             # a MAC just learned, or a board back on a new address
 
     def _render_stats(self, stats, tr):
         bar = stats.widget().verticalScrollBar()
@@ -425,6 +637,113 @@ class Viewer(QtWidgets.QMainWindow):
         else:
             s.remove(key)
         s.endGroup()
+
+    # ── manual zoom, persisted per MAC (2026-12-02) ──
+    _ZOOM_GROUP = "zoom"
+    _ZOOM_PARTS = ("x", "y", "pi")       # the band's X, the waveform's Y, the PI's Y
+
+    @staticmethod
+    def encode_zoom(parts):
+        """{'x': (lo, hi), 'y': …, 'pi': …} -> 'x=lo:hi;y=lo:hi;pi=lo:hi', only the parts given."""
+        return ";".join(f"{k}={parts[k][0]:.9g}:{parts[k][1]:.9g}" for k in Viewer._ZOOM_PARTS if k in parts)
+
+    @staticmethod
+    def decode_zoom(text):
+        """Inverse of encode_zoom(). A malformed, non-finite or empty range is dropped: that axis
+        simply comes back automatic."""
+        parts = {}
+        for token in (text or "").split(";"):
+            key, sep, val = token.partition("=")
+            lo, sep2, hi = val.partition(":")
+            if not (sep and sep2 and key in Viewer._ZOOM_PARTS):
+                continue
+            try:
+                lo, hi = float(lo), float(hi)
+            except ValueError:
+                continue
+            if lo < hi and abs(lo) != float("inf") and abs(hi) != float("inf"):
+                parts[key] = (lo, hi)
+        return parts
+
+    def _load_zoom(self):
+        s = QtCore.QSettings(SETTINGS_FILE, QtCore.QSettings.IniFormat)
+        s.beginGroup(self._ZOOM_GROUP)
+        zoom = {key: self.decode_zoom(s.value(key, "", type=str)) for key in s.childKeys()}
+        s.endGroup()
+        return zoom
+
+    def manual_zoom(self, ip):
+        """The ranges of one band that are manual now. Y is manual when its auto-range is off;
+        X never auto-ranges here, so it is manual when it is not the selector's (-window_s, 0)."""
+        view = self.bands[ip][0].getViewBox()
+        pi_view = self.pi_parts[ip][0]
+        parts = {}
+        (x0, x1), y = view.viewRange()
+        tol = 1e-3 * max(1.0, self.window_s)
+        if not view.autoRangeEnabled()[0] and (abs(x0 + self.window_s) > tol or abs(x1) > tol):
+            parts["x"] = (x0, x1)
+        if not view.autoRangeEnabled()[1]:
+            parts["y"] = tuple(y)
+        if not pi_view.autoRangeEnabled()[1]:
+            parts["pi"] = tuple(pi_view.viewRange()[1])
+        return parts
+
+    def _apply_saved_zoom(self, ip, tr):
+        """Once per band, as soon as its board's MAC is known: put back that board's saved ranges.
+        An axis the user already zoomed in this band before the $CFG arrived keeps what it has."""
+        if not tr.mac or self._zoom_applied.get(ip) == tr.mac:
+            return
+        self._zoom_applied[ip] = tr.mac
+        saved = self._saved_zoom.get(self._mac_key(tr.mac), {})
+        now = self.manual_zoom(ip)
+        plot, pi_view = self.bands[ip][0], self.pi_parts[ip][0]
+        if "x" in saved and "x" not in now:
+            plot.setXRange(*saved["x"], padding=0)
+        if "y" in saved and "y" not in now:
+            plot.setYRange(*saved["y"], padding=0)          # turns the Y auto-range off
+        if "pi" in saved and "pi" not in now:
+            pi_view.setYRange(*saved["pi"], padding=0)
+        if now:
+            self._save_zoom(ip)
+
+    def _zoom_touched(self, ip):
+        self._zoom_dirty.add(ip)
+        self._zoom_timer.start()
+
+    def _flush_zoom(self):
+        dirty, self._zoom_dirty = self._zoom_dirty, set()
+        for ip in dirty:
+            self._save_zoom(ip)
+
+    def _save_zoom(self, ip):
+        """Write this board's manual ranges now (none: its key is removed). Not before its saved
+        ranges were applied to this band, or a zoom made in that first second would erase them."""
+        tr = self.traces.get(ip)
+        if tr is None or ip not in self.bands or not tr.mac or self._zoom_applied.get(ip) != tr.mac:
+            return
+        key, parts = self._mac_key(tr.mac), self.manual_zoom(ip)
+        if self._saved_zoom.get(key, {}) == parts:
+            return
+        self._saved_zoom[key] = parts
+        s = QtCore.QSettings(SETTINGS_FILE, QtCore.QSettings.IniFormat)
+        s.beginGroup(self._ZOOM_GROUP)
+        if parts:
+            s.setValue(key, self.encode_zoom(parts))
+        else:
+            s.remove(key)
+        s.endGroup()
+
+    def reset_zoom(self, ip):
+        """The band's `A` button: the three ranges back on automatic, and the saved zoom gone.
+        pyqtgraph's own handler has already put the waveform's two axes on auto-range; X goes
+        back to the selector's seconds, which is this window's meaning of automatic."""
+        if ip not in self.bands:
+            return
+        plot, pi_view = self.bands[ip][0], self.pi_parts[ip][0]
+        plot.setXRange(-self.window_s, 0, padding=0)
+        plot.enableAutoRange(axis="y", enable=True)
+        pi_view.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
+        self._save_zoom(ip)
 
     def closeEvent(self, event):
         self.drain_timer.stop()

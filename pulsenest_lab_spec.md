@@ -1140,7 +1140,41 @@ viewer and the recorder GUI import from there, so neither imports the other prog
 a 1200 px window about 370 px of waveform with three boards — widen the window and the waveform
 takes everything that is added.
 
-Verified by `test_pulsenest/fleet_ppg_viewer_test.py` (76 offline checks since v1.94, no hub and no board: the field it
+**Reordering the bands (2026-12-02).** Two buttons, up and down, in a fourth column (26 px) at the right
+end of each band swap it with its neighbour; the whole row moves (waveform, numbers, statistics,
+buttons). `Viewer.move_band()` rewrites the saved order and `_apply_order()` hands the same layout rows
+out in the new order, so no row is ever occupied twice. **Saved by MAC** in `tools/fleet_ppg_viewer.ini`
+(key `band_order`, MACs without colons joined by `;`) at every move; a board not in the saved order goes
+below those that are, by first appearance; a board that is off keeps its place in the file. A move needs
+both boards to have named their MAC. The SECONDS ON SCREEN selector gains 600 s.
+
+**Any number of bands fits (2026-12-02).** With six boards the sixth band was left below the edge: the
+numbers panel (a `LabelItem`) will not be shorter than its text, 188 px at full size, so five rows took
+that and the last its 60 px minimum. `BoardTrace.numbers_html(now, scale)` now scales every font of the
+panel, and `Viewer._numbers_scale()` lowers the scale until the panel, measured with the label's own
+font and width, fits the height one band has (window height over the number of boards); cached per
+band height. The plot and the numbers label have a preferred height of 0, like the statistics panel,
+so the rows share the window by their equal stretch.
+
+**PI on the right axis (2026-12-02).** Each band also draws the PI the board publishes (`$M4` field 13,
+%), in orange, against a Y axis of its own on the right. `BoardTrace.pi` holds it beside `y`, one value
+per kept sample; a frame without it or with a negative value is a NaN, drawn as a gap. In the viewer it
+is a second `ViewBox` (pyqtgraph's MultiplePlotAxes pattern) with X linked to the plot, kept over the
+plot's view by `sigResized` and placed below the layout (z −10), so the wheel and drag on the plot area
+act on the waveform's view (and on X for both) and the wheel and drag on the right axis act on the PI
+alone. Both Y axes auto-range until the user zooms.
+
+**A manual zoom is remembered (2026-12-02).** Per board, by MAC, in `fleet_ppg_viewer.ini`, group `zoom`:
+`<MAC>=x=lo:hi;y=lo:hi;pi=lo:hi`, with only the parts that are manual (`x` the band's seconds, `y` the
+waveform's axis, `pi` the PI's axis). Y is manual when its auto-range is off; X never auto-ranges in this
+window, so it is manual when it differs from the selector's (−window, 0). Saved 500 ms after the last
+wheel step or drag (`sigRangeChangedManually`) and again on close (a range typed in pyqtgraph's context
+menu emits no signal). Restored once per band when the board's `$CFG` names its MAC; an axis already
+zoomed in that band keeps what it has. An axis on automatic is not in the file. The band's `A` button
+puts its three ranges back on automatic (X to the selector's seconds) and removes the board's entry.
+Choosing another SECONDS ON SCREEN resets every band's X and keeps a manual Y.
+
+Verified by `test_pulsenest/fleet_ppg_viewer_test.py` (114 offline checks since 2026-12-02, 76 since v1.94, no hub and no board: the field it
 reads, decimation, trimming by time rather than by point count, state colouring, LOST, one band
 per MAC across a lease change, malformed lines never raising, the bedside numbers, the statistics
 arithmetic and its window, the four columns and that no cell can outgrow the width it was

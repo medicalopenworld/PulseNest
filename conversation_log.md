@@ -31461,3 +31461,39 @@ salvo este bloque.
   izquierdo) y PPG-006 (73:FC, índice derecho), mismo lote que el resto (260521002); Alex confirma que la PPG-004
   es de ese lote. Seis `docs/session_configs/subj01_PPG-00x_*.toml` escritos (no se commitean). Sin commitear:
   `docs/boards.md` y este log.
+
+- **[desarrollo] 2026-12-02 — `tools/fleet_ppg_viewer.py`: reordenar las bandas** (Alex: «que permitiera reordenar
+  los plots (y al cambiar la posición del plot también debería cambiar su tabla de la derecha) y cambiar la
+  duración del eje X»). Dos botones ▲ ▼ al final de cada banda la intercambian con su vecina; se mueve la fila
+  entera (onda, números, tabla). El orden se guarda por MAC en `fleet_ppg_viewer.ini` (`band_order`). La duración
+  del eje X ya existía (selector SECONDS ON SCREEN, 2026-10-17); se añade la opción de 600 s. Las seis tarjetas
+  emitían con fw 0.34 antes de la prueba de seis dedos (verificado por MAC). `pulsenest_lab_spec.md` actualizado;
+  `fleet_ppg_viewer_test.py` 98/98. No probado en vivo: no lancé el visor para no interferir con la grabación.
+  Sin commitear. **Prueba de Alex:** no veía los botones y la sexta banda casi no se veía. Causas: los botones
+  heredaban un fondo transparente (negro sobre negro) y el panel de números exige 188 px de alto, así que con
+  seis tarjetas la última quedaba fuera. Arreglo: botones con colores propios; el panel de números se encoge
+  hasta caber en la altura de una banda (`numbers_html(now, scale)`). Reproducido y comprobado sin pantalla
+  con seis bandas; pruebas 101/101. **PI en la banda** (Alex: «que los plots también muestren PI y que su eje Y
+  sea el de la derecha»): curva naranja del PI publicado contra un eje Y propio a la derecha; rueda o arrastre
+  sobre ese eje amplía solo el PI. `BoardTrace.pi` nuevo. Pruebas 105/105.
+
+- **[desarrollo] 2026-12-02 — Protocolo y dedos de la prueba de seis dedos, cambiados por Alex.** Orden: espejo del
+  30-nov (izquierda fría que se calienta, derecha caliente que se enfría), grabando desde el principio: 3 min
+  quietos; hielo en la izquierda y saco en la derecha hasta PI ~0,5 % en la izquierda; cambio (saco a la
+  izquierda, hielo a la derecha) hasta PI ~0,5 % en la derecha; todo fuera y 10 min más. Dedos (Alex): PPG-001
+  índice izquierdo, PPG-002 corazón izquierdo, PPG-003 anular izquierdo, PPG-004 anular derecho, PPG-005 corazón
+  derecho, PPG-006 índice derecho. No son los dedos del 30-nov: PPG-003 cambia de mano y PPG-004 de dedo; se
+  pierde la comparación sonda a sonda con aquella sesión y se gana que el exceso de la derecha se pueda atribuir
+  a la mano o a la sonda. Los seis `subj01_PPG-00x_*.toml` reescritos (no se commitean); `band_order` del visor
+  puesto en ese orden.
+
+- **[desarrollo] 2026-12-02 — `fleet_ppg_viewer.py` recuerda el zoom manual (Alex).** Por tarjeta (MAC), en
+  `fleet_ppg_viewer.ini`, grupo `zoom`: `x=lo:hi;y=lo:hi;pi=lo:hi`, solo las partes que son manuales (eje X de la
+  banda, eje Y de la onda, eje Y del PI). Un eje en automático no se guarda y vuelve en automático. Se guarda
+  0,5 s después del último giro de rueda o arrastre y al cerrar; se repone cuando el `$CFG` da la MAC. La `A` de
+  cada banda devuelve sus tres rangos a automático y borra su entrada. Cambiar SECONDS ON SCREEN repone el X de
+  todas las bandas (como antes) y conserva un Y manual. Pruebas 114/114 sin tarjetas; el gesto real con la rueda
+  no está probado por mí. Spec al día. Sin commitear, a la espera de la prueba de Alex.
+- **[desarrollo] 2026-12-02 — Prueba de seis dedos, tal como se ejecuta (Alex).** Las manos ya están en su estado
+  inicial al pulsar START (izquierda fría, derecha caliente) y cambian progresivamente durante la sesión: no hay
+  tramo de base a temperatura ambiente. La nota de los seis `subj01_PPG-00x_*.toml` lo dice.

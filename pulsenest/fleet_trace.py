@@ -42,6 +42,7 @@ def fit(text, width):
 
 
 PPG_FIELD    = 9      # $M3/$M4: mode,SmpCnt,Ts_us,LED2,LED1,ALED2,ALED1,LED2_SUB,LED1_SUB,PPG_DISP
+PI_FIELD     = 13     # $M4: PI in %, peak to peak (the row "PI %" of STATS_ROWS)
 SPO2_FIELD, SPO2_SQI_FIELD = 10, 11
 HR3_FIELD,  HR3_SQI_FIELD  = 18, 19
 PROBE_FIELD  = 22
@@ -211,6 +212,7 @@ class BoardTrace:
         self.window_s = window_s
         self.t = deque()          # arrival time of each kept sample (monotonic seconds)
         self.y = deque()
+        self.pi = deque()         # PI (%) at the same instants as y; NaN where the frame has none
         self.probe = "?"
         self.spo2 = self.spo2_sqi = self.hr3 = self.hr3_sqi = None
         self.samples = 0          # samples seen, before decimation
@@ -281,8 +283,13 @@ class BoardTrace:
             value = float(p[PPG_FIELD])
         except (IndexError, ValueError):
             return            # $M1/$M2 carry PPG elsewhere or the field is junk: skip the sample
+        try:
+            pi = float(p[PI_FIELD])
+        except (IndexError, ValueError):
+            pi = float("nan")    # $M3 is short of it: a gap in the PI curve, not a zero
         self.t.append(now)
         self.y.append(value)
+        self.pi.append(pi if pi >= 0 else float("nan"))
 
     def maybe_snapshot(self, now):
         """Close the averaging window if it is due. -> True if the displayed numbers changed.
@@ -361,6 +368,7 @@ class BoardTrace:
         while self.t and self.t[0] < limit:
             self.t.popleft()
             self.y.popleft()
+            self.pi.popleft()
 
     def silent_for(self, now):
         return now - self.last_seen
@@ -375,9 +383,18 @@ class BoardTrace:
             return GREEN
         return RED if self.probe != "?" else GREY
 
-    def numbers_html(self, now):
+    def numbers_html(self, now, scale=1.0):
         """The panel beside the band. Built here, not in the widget, so the offline test can
-        read exactly what a person would see without constructing a window."""
+        read exactly what a person would see without constructing a window.
+
+        `scale` shrinks every font of the panel together (2026-12-02): at full size the two
+        readings need about 190 px of height, and with six boards on one screen a band has
+        less. The viewer passes the scale that makes the panel fit its band; 1.0 is the
+        bedside size and the default."""
+        big_pt = max(10, round(BIG_PT * scale))
+        small_pt = max(7, round(SMALL_PT * scale))
+        heart_pt = max(7, round(HEART_PT * scale))
+        gap_px = max(1, round(6 * scale))
         def block(value, sqi, unit, bright, dim, heart=False):
             invalid = value is None or value <= 0 or self.is_lost(now)
             good = sqi is not None and sqi > SQI_GOOD
@@ -394,7 +411,7 @@ class BoardTrace:
             # <nobr> on both lines: at 100 the digits used to exceed the panel width, wrap,
             # and add a third line that pushed every row out of alignment. The height of this
             # panel must not depend on the value it is showing.
-            digits = (f"font-size:{BIG_PT}pt; font-weight:bold; color:{colour}; "
+            digits = (f"font-size:{big_pt}pt; font-weight:bold; color:{colour}; "
                       f"line-height:100%;")
             if heart:
                 # The heart follows the reading's own colour code rather than staying a fixed
@@ -413,13 +430,13 @@ class BoardTrace:
                 # where it is a space at HEART_PT: at 44pt it would be wider than
                 # panel_width() measured and the rate would wrap.
                 value = (f"<table cellspacing='0' cellpadding='0' border='0' align='right'>"
-                         f"<tr><td valign='top' style='font-size:{HEART_PT}pt; color:{hue};'>"
+                         f"<tr><td valign='top' style='font-size:{heart_pt}pt; color:{hue};'>"
                          f"{HEART}&nbsp;</td>"
                          f"<td style='{digits}'><nobr>{text}</nobr></td></tr></table>")
             else:
                 value = f"<div style='{digits}'><nobr>{text}</nobr></div>"
-            return (f"<div style='margin-bottom:6px;'>"
-                    f"<div style='font-size:{SMALL_PT}pt; color:{colour}; "
+            return (f"<div style='margin-bottom:{gap_px}px;'>"
+                    f"<div style='font-size:{small_pt}pt; color:{colour}; "
                     f"line-height:100%;'><nobr>{unit}</nobr></div>{value}</div>")
 
         return ("<div style='text-align:right;'>"

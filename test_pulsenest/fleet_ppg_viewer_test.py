@@ -370,6 +370,141 @@ check(win.window_s == 60.0 and all(tr.window_s == 60.0 for tr in win.traces.valu
       "choosing 60 s retrims every trace and rescales every band", str(xr))
 win.window_combo.setCurrentIndex(list(V.WINDOW_CHOICES_S).index(15))
 app.processEvents()
+
+# ── reordering the bands (2026-12-02) ─────────────────────────────────────────────────────
+def top_to_bottom(w):
+    app.processEvents()
+    return sorted(w.bands, key=lambda ip: w.bands[ip][0].geometry().y())
+
+before = win.shown_order()
+check(len(before) >= 2 and top_to_bottom(win) == before,
+      "shown_order() is the order on screen, top to bottom", str(before))
+win.move_band(before[0], -1)
+check(win.shown_order() == before, "the top band does not move up")
+win.move_band(before[-1], -1)
+after = before[:-2] + [before[-1], before[-2]]
+check(win.shown_order() == after and top_to_bottom(win) == after,
+      "the down-most band moved up one place, on screen too", str(top_to_bottom(win)))
+check(all(abs(b[0].geometry().y() - b[3].geometry().y()) <= 1
+          and abs(b[0].geometry().y() - b[2].geometry().y()) <= 1
+          and abs(b[0].geometry().y() - win.movers[ip].geometry().y()) <= 1 for ip, b in win.bands.items()),
+      "the statistics, the numbers and the buttons moved with their waveform")
+heights = [round(b[0].geometry().height()) for b in win.bands.values()]
+check(max(heights) - min(heights) <= 1, "and the bands are still the same height", str(heights))
+used = [win.layout_widget.ci.items[b[0]][0][0] for b in win.bands.values()]
+check(len(used) == len(set(used)), "no two bands share a layout row after a move", str(used))
+saved_order = QtCore.QSettings(V.SETTINGS_FILE, QtCore.QSettings.IniFormat).value("band_order", "", type=str)
+check(saved_order == ";".join(V.Viewer._mac_key(win.traces[ip].mac) for ip in after),
+      "the order is written to the .ini at the move, by MAC", saved_order)
+reo = V.Viewer(("127.0.0.1", 15999), 15.0)
+t1 = time.monotonic()
+for n, ip in enumerate(before):                       # the boards appear in the OLD order
+    tr = reo.traces["10.0.0.%d" % n] = T.BoardTrace("10.0.0.%d" % n, t1 + n)
+    tr.feed(CFG.replace(b"10:51:DB:50:87:A4", win.traces[ip].mac.encode()), t1 + n)
+    tr.feed(frame("1.0e-05"), t1 + n)
+new = reo.traces["10.0.0.9"] = T.BoardTrace("10.0.0.9", t1 - 5)      # seen first, not in the file
+new.feed(CFG.replace(b"10:51:DB:50:87:A4", b"EE:EE:EE:EE:EE:05"), t1)
+new.feed(frame("1.0e-05"), t1)
+reo.redraw()
+check([reo.traces[ip].mac for ip in reo.shown_order()] == [win.traces[ip].mac for ip in after] + ["EE:EE:EE:EE:EE:05"],
+      "the next run comes up in the saved order, and an unknown board goes below",
+      str([reo.traces[ip].mac for ip in reo.shown_order()]))
+reo.close()
+
+# ── six boards on one screen (2026-12-02) ─────────────────────────────────────────────────
+# Reported by Alex with six boards: the sixth band was almost out of sight. The numbers panel
+# would not be shorter than its text at full size, so five rows took 188 px each and the last
+# was left with its 60 px minimum, below the edge. The panel now shrinks to the band it has.
+six = V.Viewer(("127.0.0.1", 15999), 15.0)
+six.resize(1500, 900)
+six.show()
+t6 = time.monotonic()
+for n in range(6):
+    tr = six.traces["10.0.6.%d" % n] = T.BoardTrace("10.0.6.%d" % n, t6 + n)
+    tr.feed(CFG.replace(b"10:51:DB:50:87:A4", ("AB:AB:AB:AB:AB:%02d" % n).encode()), t6)
+    tr.feed(frame("1.0e-05", spo2="100.0", hr3="155.0"), t6)
+for _ in range(3):
+    six.redraw()
+    app.processEvents()
+heights = [round(b[0].geometry().height()) for b in six.bands.values()]
+bottom = max(b[0].geometry().bottom() for b in six.bands.values())
+check(max(heights) - min(heights) <= 1 and min(heights) > 60,
+      "six bands are the same height, none squeezed to its minimum", str(heights))
+check(bottom <= six.layout_widget.height() + 1, "and the sixth ends inside the window",
+      f"{bottom:.0f} of {six.layout_widget.height()}")
+check(six._numbers_scale_now < 1.0 and "44pt" not in six.bands["10.0.6.0"][2].item.toHtml(),
+      "because the numbers panel shrank to fit its band", str(six._numbers_scale_now))
+# ── PI on the right axis (2026-12-02) ─────────────────────────────────────────────────────
+pi_tr = six.traces["10.0.6.0"]
+for v in ("2.50", "2.40", "-1.00"):
+    for _ in range(T.DECIM):
+        pi_tr.feed(frame("1.0e-05", extra={T.PI_FIELD: v}), time.monotonic())
+check(list(pi_tr.pi)[-3:-1] == [2.5, 2.4] and pi_tr.pi[-1] != pi_tr.pi[-1] and len(pi_tr.pi) == len(pi_tr.t),
+      "the trace keeps PI beside the waveform, and an invalid PI is a gap, not a value", str(list(pi_tr.pi)[-3:]))
+six.redraw()
+app.processEvents()
+pi_view, pi_curve = six.pi_parts["10.0.6.0"]
+plot0 = six.bands["10.0.6.0"][0]
+check(len(pi_curve.getData()[0]) == len(pi_tr.t) and plot0.getAxis("right").isVisible()
+      and plot0.getAxis("right").linkedView() is pi_view,
+      "PI is drawn against the right axis, which belongs to its own view")
+check(abs(pi_view.viewRange()[0][0] - plot0.viewRange()[0][0]) < 1e-6
+      and abs(pi_view.sceneBoundingRect().top() - plot0.getViewBox().sceneBoundingRect().top()) <= 1,
+      "and that view shares the band's X range and sits exactly over the waveform")
+# ── a manual zoom is remembered per board (2026-12-02) ────────────────────────────────────
+def saved_zoom():
+    s = QtCore.QSettings(V.SETTINGS_FILE, QtCore.QSettings.IniFormat)
+    s.beginGroup("zoom")
+    out = {k: s.value(k, "", type=str) for k in s.childKeys()}
+    s.endGroup()
+    return out
+
+check(V.Viewer.decode_zoom(V.Viewer.encode_zoom({"pi": (0.5, 3.0), "x": (-12.5, -2.0)})) == {"x": (-12.5, -2.0), "pi": (0.5, 3.0)}
+      and V.Viewer.decode_zoom("y=3:1;pi=a:b;x=1;q=1:2;y=nan:1") == {},
+      "zoom ranges round-trip through the file's text, and a malformed one is dropped")
+check(six.manual_zoom("10.0.6.1") == {} and saved_zoom() == {}, "a band nobody zoomed has no manual range and no entry")
+z_plot, z_pi = six.bands["10.0.6.1"][0], six.pi_parts["10.0.6.1"][0]
+z_plot.setYRange(-5e-5, 5e-5, padding=0)
+z_pi.setYRange(1.0, 3.0, padding=0)
+six._zoom_touched("10.0.6.1")
+six._flush_zoom()
+check(saved_zoom() == {"ABABABABAB01": "y=-5e-05:5e-05;pi=1:3"},
+      "a manual Y on the waveform and on the PI is saved under the board's MAC, X left out", str(saved_zoom()))
+z_plot.setXRange(-8.0, -2.0, padding=0)
+six.close()
+check(saved_zoom() == {"ABABABABAB01": "x=-8:-2;y=-5e-05:5e-05;pi=1:3"}, "closing saves a manual X too", str(saved_zoom()))
+zoo = V.Viewer(("127.0.0.1", 15999), 15.0)
+tz = time.monotonic()
+for n in (1, 2):
+    tr = zoo.traces["10.0.7.%d" % n] = T.BoardTrace("10.0.7.%d" % n, tz + n)     # other addresses, same MACs
+    tr.feed(frame("1.0e-05"), tz)
+zoo.redraw()
+check(zoo.bands["10.0.7.1"][0].getViewBox().autoRangeEnabled()[1], "before its MAC is known a band is automatic")
+for n in (1, 2):
+    zoo.traces["10.0.7.%d" % n].feed(CFG.replace(b"10:51:DB:50:87:A4", ("AB:AB:AB:AB:AB:%02d" % n).encode()), tz)
+zoo.redraw()
+near = lambda got, want: all(abs(g - w) <= 1e-9 + 1e-6 * abs(w) for g, w in zip(got, want))
+zv, zp = zoo.bands["10.0.7.1"][0].getViewBox(), zoo.pi_parts["10.0.7.1"][0]
+check(near(zv.viewRange()[0], (-8, -2)) and near(zv.viewRange()[1], (-5e-5, 5e-5)) and near(zp.viewRange()[1], (1, 3))
+      and not zv.autoRangeEnabled()[1] and not zp.autoRangeEnabled()[1],
+      "the next run puts the three ranges back on that board, on whatever address it has",
+      str((zv.viewRange(), zp.viewRange()[1])))
+ov = zoo.bands["10.0.7.2"][0].getViewBox()
+check(ov.autoRangeEnabled()[1] and zoo.pi_parts["10.0.7.2"][0].autoRangeEnabled()[1] and near(ov.viewRange()[0], (-15, 0)),
+      "and leaves the other board automatic")
+zoo.bands["10.0.7.1"][0].autoBtn.clicked.emit(zoo.bands["10.0.7.1"][0].autoBtn)
+check(saved_zoom() == {} and zv.autoRangeEnabled()[1] and zp.autoRangeEnabled()[1] and near(zv.viewRange()[0], (-15, 0)),
+      "the band's A button puts the three back on automatic and forgets them", str(saved_zoom()))
+zv.setYRange(0, 1, padding=0)
+zv.setXRange(-9, -1, padding=0)
+zoo.set_window_s(30)
+check(saved_zoom() == {"ABABABABAB01": "y=0:1"} and near(zv.viewRange()[0], (-30, 0)),
+      "another SECONDS ON SCREEN resets X and keeps a manual Y", str(saved_zoom()))
+zoo.close()
+six.drop_band("10.0.6.0")
+check("10.0.6.0" not in six.pi_parts and pi_view.scene() is None, "a dropped band takes its PI view with it")
+six.close()
+
 odd = V.Viewer(("127.0.0.1", 15999), 7.0)
 check(odd.window_combo.currentData() == 7 and odd.window_combo.findData(7) >= 0,
       "a --window outside the presets is added to the list, not silently replaced",
