@@ -31449,3 +31449,15 @@ salvo este bloque.
   1,1-1,4 % y solo sube por debajo. Candidatos sin medir: temperatura de la propia sonda (hielo y saco estaban
   también sobre las sondas), reperfusión frente a cierre, deriva con el tiempo. Informe abierto §2b; backlog
   actualizado. Sin commitear.
+
+- **[desarrollo] 2026-12-02 — Dos V19 nuevas y prueba de seis dedos preparada.** Alex propone repetir la medida mano
+  fría / mano caliente en orden inverso y con seis sondas. Protocolo propuesto (criterio fijado antes de medir):
+  enfriar la derecha y calentar la izquierda, ida y vuelta, hielo y saco lejos de las sondas, sin apneas, tres
+  minutos quietos al principio; dedos: índice, corazón y anular de cada mano (las cuatro sondas del 30-nov no
+  cambian de dedo). Tarjetas nuevas flasheadas por USB (S2 pulsado al enchufar) con `scripts/build.ps1 V19 -Usb`:
+  `10:BD:A3:53:74:84` (COM18) y `10:BD:A3:53:73:FC` (COM19), fw 0.34 / lib 0.124b, `build=915630b`,
+  `elfsha=f8817c6309741c5f`; las dos quedaron en modo descarga y salieron con el reinicio por watchdog;
+  verificadas por MAC con `tools/udp_fw_versions.py`. `docs/boards.md` actualizado. Sondas PPG-005 (74:84, índice
+  izquierdo) y PPG-006 (73:FC, índice derecho), mismo lote que el resto (260521002); Alex confirma que la PPG-004
+  es de ese lote. Seis `docs/session_configs/subj01_PPG-00x_*.toml` escritos (no se commitean). Sin commitear:
+  `docs/boards.md` y este log.
