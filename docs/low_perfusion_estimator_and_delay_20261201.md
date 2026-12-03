@@ -303,15 +303,61 @@ The two levels were chosen on seeing the data.
   +3.1 points over the base on average (2d gave +2.3 to +2.5 with 2 min means).
 - It is not a constant: about +1.5 over the base near normal saturation and about +4 when desaturated. As a
   ratio it is nearly the same at both levels: the left hand's R is 0.95-0.98 of the right's before the ice and
-  0.85-0.90 after it. The cold leaves R scaled down, not shifted.
+  0.85-0.90 after it. Read at first as "the cold leaves R scaled down, not shifted"; section 2g shows that a
+  shift of about 1.4 points with flattened peaks fits as well, and better at the median.
 - A slower and more spread arrival of the blood (the delay goes from 16 to 25 s) flattens the peaks and fills
   the troughs: it could add to the excess when desaturated, and it would take from it near normal saturation.
   The +2.2 to +2.9 near normal saturation is therefore not that.
 - Block 4 points the same way with less weight: one cycle, and both hands came from cold that day (the right
   one earlier). With the left hand cold (first two cycles) its r is below 0.98 almost throughout, so this
   comparison cannot be made there.
-- Still not separated: probe temperature, tissue after the cold, or time. New fact for that question: whatever
-  it is, it multiplies R.
+- Still not separated: probe temperature, tissue after the cold, or time. The candidates are gone through in
+  section 2g.
+
+## 2g. Why would the cooled hand read higher: candidate causes (added 2026-12-03)
+
+Asked by Alex. Two sources: checks on the recording of block 3 (`experiments/after_cold_causes_20261203.py`), and
+a literature search made by a subagent, mostly from abstracts and **not verified against the full texts** (the
+references are in the conversation log's session of this date; the ones named here are the load-bearing ones).
+
+**What the recording says**
+
+- **The cooled hand moved, not the reference.** The 5th percentile of R (right after a recovery with full
+  breaths: arterial saturation 99-100 % in both hands) is 0.559 / 0.516 / 0.548 in the right hand before the ice
+  and 0.559 / 0.522 / 0.550 after; in the left hand it goes from 0.509 / 0.526 / 0.525 to 0.491 / 0.474 / 0.489.
+- **Shift or scale: not separated.** By percentiles of R (no alignment in time needed; mean of the three probes
+  of each hand; left minus right, after against before): 5th percentile +1.5 points of SpO2, median +1.3,
+  95th percentile +3.6. Equal at the floor and at the median, larger only at the peaks, which is where a slower
+  and more spread arrival (delay 16 s before, 23-27 s after) flattens the left hand's curve. A shift of about
+  1.4 points plus flattened peaks fits this better than a scaling of R; the pairs of 2f cannot tell them apart.
+- **The finger did not come back after the ice.** Infrared light on the photodiode is still 10-15 % above its
+  level before (19-39 % during the ice; red within 7 %), PI 1.1-1.3 % against 2.1-3.2 %.
+- **The instantaneous state does not give the excess.** On the way down (min 18-20, PI 0.9-2.1 %, infrared
+  +6 to +27 %, delay 29-38 s) left R / right R is 0.94-0.99. On the way back (min 40-50, PI 1.0-2.0 %, infrared
+  +0 to +19 %, delay 22-34 s) it is 0.80-0.92, and it does not fade in the 12 min recorded. The dip of min 18-20
+  lasted two minutes; the ice, ten.
+
+**The candidates**
+
+| Candidate | For | Against | Standing |
+|---|---|---|---|
+| Vasoconstriction closes the arteriovenous shunts of the finger; less pulsating venous blood in the reading | The textbook explanation, and the direction and size published at normal saturation: a hand in water at 15 °C reads higher than the other at 45 °C (Schramm 1997); +2 % with thermoregulatory vasoconstriction at the same PaO2 (Hynson 1992); cold digits 99-100 % against 96-97 % warm, "as much as 3 %" (Masimo white paper) | Nobody measured it in desaturation or during re-warming; Talke 2006 calls the mechanism speculative; three studies point the other way | **First candidate.** It also means the question may be which hand is right: under this explanation the warm hand reads low |
+| Positive bias at low perfusion in general | PI below 1.5 % reads high in Nellcor and Masimo against arterial blood (Gudelunas 2024); our fingers are at PI 1.1-1.3 % after the ice | It names the fact, not the mechanism; the same PI on the way down gave nothing here | Consistent; probably the same thing as the row above |
+| Smaller vessel calibre changes the ratio (pulsatile attenuation is not proportional to absorption in large vessels) | McEwen 2009: the ratios depend on finger temperature and vessel calibre | One study, read as abstract; expected to shrink in desaturation | Possible |
+| Slower, more spread arrival of the blood | Measured: delay 16 s to 23-27 s; hypothermia lengthens the finger's response (MacLeod 2005) | It cannot raise the reading at the floor or at the median | Explains the extra at the peaks, not the shift |
+| Contact pressure of the probe, posture and height of the hand | Not controlled and not recorded; ice and bags were handled on that hand; published effects of pressure reach 2 points below diastolic pressure, and a dependent finger reads 1.5 to 7.8 % lower (Kim 1986) | Three probes moved alike | **Open: the test of Alex (pressure by the probe)** |
+| Tissue blood volume changes the red / infrared path lengths | Infrared DC shows less blood after the ice | Models give under a few % above 70 % (Schmitt 1991, Mannheimer 1997) and the opposite direction | Unlikely |
+| LED wavelength with temperature | Multiplicative on R | 0.11 nm/°C on the red LED (Reynolds 1991): a LED 15 °C colder reads 0.5 to 1 point LOWER. Wrong direction for a cold probe; it would only add if the probe were warmer than at the start | Ruled out as the cause (it may hide part of it) |
+| Haemoglobin spectra with temperature | — | Under 1 % of R, wrong direction (Sfareni 1997) | Ruled out |
+| Light reaching the photodiode around the finger (optical shunt, probe displaced) | A colder finger is thinner | It lowers the reading at high saturation and raises it at low (Barker 1993): wrong shape; three probes at once | Ruled out |
+| Noise through the estimator | — | r 0.985-0.992 after the ice: +0.1 to +0.2 points (section 1) | Ruled out |
+| Gains, LED current, ambient light | — | LED current 49.8 mA throughout; same gains before and after in two of the three probes; ambient 1.5 % at most, subtracted | Ruled out |
+| Drift of the reference hand, or drift in time | — | Right hand's floor unchanged; left / right flat for 24 min before the ice | Ruled out |
+
+- Our +1.5 points near the top is inside the 2 to 3 points published for a cold hand. The larger excess in
+  desaturation has no published counterpart; here part of it is the flattened peaks.
+- Not measured in any of these sessions and needed to go further: skin temperature of the finger, an arterial or
+  independent reference, and the pressure of the probe on the finger.
 
 ## 3. What the two findings do to each other, and what they mean
 
