@@ -345,7 +345,7 @@ references are in the conversation log's session of this date; the ones named he
 | Positive bias at low perfusion in general | PI below 1.5 % reads high in Nellcor and Masimo against arterial blood (Gudelunas 2024); our fingers are at PI 1.1-1.3 % after the ice | It names the fact, not the mechanism; the same PI on the way down gave nothing here | Consistent; probably the same thing as the row above |
 | Smaller vessel calibre changes the ratio (pulsatile attenuation is not proportional to absorption in large vessels) | McEwen 2009: the ratios depend on finger temperature and vessel calibre | One study, read as abstract; expected to shrink in desaturation | Possible |
 | Slower, more spread arrival of the blood | Measured: delay 16 s to 23-27 s; hypothermia lengthens the finger's response (MacLeod 2005) | It cannot raise the reading at the floor or at the median | Explains the extra at the peaks, not the shift |
-| Contact pressure of the probe, posture and height of the hand | Not controlled and not recorded; ice and bags were handled on that hand; published effects of pressure reach 2 points below diastolic pressure, and a dependent finger reads 1.5 to 7.8 % lower (Kim 1986) | Three probes moved alike | **Open: the test of Alex (pressure by the probe)** |
+| Contact pressure of the probe, posture and height of the hand | Not controlled and not recorded; ice and bags were handled on that hand; published effects of pressure reach 2 points below diastolic pressure, and a dependent finger reads 1.5 to 7.8 % lower (Kim 1986) | Three probes moved alike | **Live candidate.** Pressure by hand moves the reading 1 to 3 points, either way (section 2i); height: under 1 point (section 2h) |
 | Tissue blood volume changes the red / infrared path lengths | Infrared DC shows less blood after the ice | Models give under a few % above 70 % (Schmitt 1991, Mannheimer 1997) and the opposite direction | Unlikely |
 | LED wavelength with temperature | Multiplicative on R | 0.11 nm/°C on the red LED (Reynolds 1991): a LED 15 °C colder reads 0.5 to 1 point LOWER. Wrong direction for a cold probe; it would only add if the probe were warmer than at the start | Ruled out as the cause (it may hide part of it) |
 | Haemoglobin spectra with temperature | — | Under 1 % of R, wrong direction (Sfareni 1997) | Ruled out |
@@ -358,6 +358,99 @@ references are in the conversation log's session of this date; the ones named he
   desaturation has no published counterpart; here part of it is the flattened peaks.
 - Not measured in any of these sessions and needed to go further: skin temperature of the finger, an arterial or
   independent reference, and the pressure of the probe on the finger.
+
+## 2h. Height of the hand: one hand up and the other down, by the clock (added 2026-12-03)
+
+Alex saw that raising a hand raises its PI. Cold lowers PI and raises the reading; if what raises the reading is
+less venous blood, raising the hand (which empties it) should raise the reading too, with PI going the other way.
+Session of 21:20, six probes, both hands warm, sitting, calm steady breathing, no breath-holds; five steps of
+2 min by the clock: armrests / left up, right down / armrests / left down, right up / armrests. Heights not
+recorded. `experiments/hand_height_20261203.py`.
+
+**Criterion, fixed before measuring:** per finger, the median of the last 90 s of each posture minus the mean of
+the two rests around it, only with r >= 0.98; an effect is 1 point or more, of opposite sign up and down, in both
+hands. SpO2 is read from R with the library's curve, not from the SpO2 column, which stops at 100.
+
+| Finger | Up: SpO2 | PI | IR light | red light | Down: SpO2 | PI | IR light | red light | Null |
+|---|---|---|---|---|---|---|---|---|---|
+| 825C left index | +0.11 | x2.21 | x1.63 | x1.23 | -0.10 | x0.67 | x0.82 | x0.86 | +0.03 |
+| 87A4 left middle | -1.17 | x1.35 | x1.59 | x1.24 | -0.67 | x0.52 | x0.61 | x0.71 | -0.06 |
+| 744C left ring | -0.29 | x0.92 | x1.79 | x1.28 | -0.40 | x0.51 | x0.69 | x0.71 | -0.11 |
+| 8850 right ring | +0.22 | x1.48 | x1.60 | x1.24 | -0.98 | x0.55 | x0.57 | x0.67 | +0.14 |
+| 7484 right middle | +0.02 | x1.47 | x1.42 | x1.19 | -1.76 (*) | x0.45 | x0.59 | x0.65 | -0.27 |
+| 73FC right index | +0.45 | x1.75 | x1.52 | x1.20 | -0.33 | x0.71 | x0.85 | x0.89 | -0.17 |
+
+SpO2 in points; the rest relative to the mean of the two rests. Null = the middle rest against the mean of the
+first and the last, the same arithmetic with no posture in it. (*) only 13 % of its 90 s has r >= 0.98.
+
+- **The criterion is not met.** No finger moves 1 point with opposite signs up and down. Hand means: left
+  -0.45 up and -0.39 down; right +0.23 up and -1.02 down.
+- **Height moves the pulse and the light a great deal, and the reading hardly.** Up: PI x0.9 to x2.2, infrared
+  light x1.4 to x1.8, red x1.2 to x1.3. Down: PI x0.45 to x0.71, infrared x0.57 to x0.85. The reading stays within
+  half a point in four fingers up, and within one point in five fingers down.
+- **Down reads lower in all six fingers** (-0.1 to -1.0, and -1.8 in the finger with little valid data), beyond
+  the null (within 0.3) in five. Same direction as the dependent finger of Kim 1986, and smaller. **Up does not
+  read higher:** +0.0 to +0.45 in four fingers, -0.3 and -1.2 in two.
+- **The baseline is steady:** the three rests of each finger are within 0.4 points. Inside a step the reading
+  still wanders by half a point to a point in slow waves, which is the size of what is being looked for.
+- **What changes in the light is not the same up and down.** Of the light that changed, the red relative to the
+  infrared (ln of one ratio over ln of the other) is 0.42 to 0.49 with the hand up and 0.67 to 0.94 with it down;
+  the pulse's own R is 0.59 to 0.65. The blood that pools with the hand down absorbs relatively more red than
+  the blood that leaves on raising it, as venous blood would. Descriptive only: a change of level does not follow
+  the calibration of the pulse.
+- **PI does not answer alike in every finger:** x2.2 in the left index, x0.92 in the left ring (it fell to 3 % in
+  the first 20 s and came back). The collapse Alex saw live on the right index before the session did not repeat
+  in it (x1.75, amplifier output 0.65 V at most).
+
+What it means for section 2g. A warm hand whose PI doubles or halves with posture reads within a point of
+itself: the excess after the cold (+1.4 points at the median, more at the peaks) is not PI as such, and it is
+not the height of the hand at the scale of this test. Emptying a warm hand by raising it does not raise its
+reading, which is no support for "the warm hand reads low because of its venous blood"; it does not rule it out
+either, since gravity empties the veins without closing the arteriovenous shunts. One adult, one repetition.
+
+## 2i. Pressing the probe on the finger: three fingers pressed together, by the clock (added 2026-12-03)
+
+The open candidate of section 2g. Session of 22:00, left hand only, its three probes one on top of the other so
+that one push presses the three; warm hand, calm breathing, no breath-holds; seven steps of 1 min by the clock:
+none / medium / none (a few coughs) / high / none / low / none. Pressed by hand: no force was measured, the
+levels are the operator's, and nothing says the three fingers got the same. `experiments/probe_pressure_20261203.py`.
+
+**How it is measured.** No criterion was fixed for this protocol beforehand; the arithmetic is that of section 2h
+with the window shortened to the step: per finger, the median of the last 40 s of each pressed minute minus the
+mean of the two unpressed minutes around it, with r >= 0.98; an effect is 1 point or more. Null = an unpressed
+minute against the unpressed minutes before and after it.
+
+| Finger | Low: SpO2 | PI | IR light | Medium: SpO2 | PI | IR light | High: SpO2 | PI | IR light | Null |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 825C left index | -2.75 | x1.09 | x1.84 | +1.70 | x0.78 | x2.72 | no valid R (r 0.90) | x0.14 | x2.89 | +0.71, -0.53 |
+| 87A4 left middle | +0.38 | x1.76 | x1.40 | -2.26 | x0.47 | x1.73 | -2.60 | x0.75 | x1.99 | +0.37, +0.05 |
+| 744C left ring | +1.14 | x2.59 | x2.49 | +1.21 | x3.58 | x2.89 | +0.43 (64 % valid) | x0.33 | x4.58 | +0.38, -0.55 |
+
+SpO2 in points; PI and light relative to the mean of the two unpressed minutes.
+
+- **Pressure moves the reading by 1 to 3 points, at once and for as long as it lasts.** Six of the eight valid
+  cases are beyond 1 point and beyond the null (within 0.7): +1.7, +1.2, +1.1 and -2.3, -2.6, -2.8. In the
+  figure each is a clean step at the minute and back at the next, not noise. This is three times what the height
+  of the hand did (section 2h) and the size of the excess after the cold.
+- **The direction is not one.** Up in the ring finger at low and medium; down in the middle finger at medium and
+  high; in the index, up at medium and down at low. Nor does it grow with the level. "Pressure squeezes out
+  venous blood, so the reading rises" does not hold as a rule here.
+- **The light answers in order, the pulse does not.** Infrared light: low x1.4 to x2.5, medium x1.7 to x2.9, high
+  x2.0 to x4.6, graded in each finger. PI goes either way: x3.6 in the ring at medium, x0.47 in the middle at
+  medium; at high it collapses in the index (0.4 %) and the ring (1.1 %), as under a cuff, and r falls to
+  0.75-0.90.
+- **Not light from one probe into another.** The ambient phase stays under 1 % of the level, pressed or not, and
+  its spread does not grow when pressed.
+- **A change of light this size is also a change of geometry.** A finger pressed flat is thinner and the emitter
+  and the photodiode are closer; blood is not all that moved. Of the light that changed, red relative to
+  infrared is 0.60 to 0.82 (0.42-0.49 with the hand up, 0.67-0.94 with it down, section 2h).
+
+What it means for section 2g. The pressure of the probe can move the reading by as much as the cooled hand's
+excess, so it is a live candidate and it has to be controlled in any further test with ice (nothing handled on
+the measured hand, or the probes fixed). Against it being the cause of that excess: after the ice the infrared
+light was 10 to 15 % above its level before, while every pressure here that moved the reading moved the light
+by 40 % or more. For use on a neonate, how tight the probe is wrapped is a source of error of this size (Bucher
+1994). One adult, one repetition, pressure not measured.
 
 ## 3. What the two findings do to each other, and what they mean
 

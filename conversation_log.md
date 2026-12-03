@@ -31722,3 +31722,42 @@ salvo este bloque.
   banda. Avisado a Alex; pendiente de que lo vea con las tarjetas y decida si se queda así.
   `tools/fleet_ppg_viewer.py`, `pulsenest_lab_spec.md` §4.11, `test_pulsenest/fleet_ppg_viewer_test.py` 133/133;
   vista comprobada en una imagen sin mostrar ventana. Sin commitear.
+
+- **[desarrollo] 2026-12-03 — Ensayo de altura de la mano (sesión de las 21:20, seis dedos, 5 tramos de 2 min por
+  reloj: reposo / izq. arriba + der. abajo / reposo / izq. abajo + der. arriba / reposo; sin apneas; alturas sin
+  apuntar).** `experiments/hand_height_20261203.py` (nuevo), informe §2h. Criterio fijado antes (bloque anterior):
+  **no se cumple**; ningún dedo se mueve 1 punto con signo contrario arriba y abajo. Mano izquierda −0,45 arriba
+  y −0,39 abajo; derecha +0,23 arriba y −1,02 abajo. La altura mueve mucho el pulso y la luz (arriba: PI ×0,9 a
+  ×2,2, luz infrarroja ×1,4 a ×1,8, roja ×1,2 a ×1,3; abajo: PI ×0,45 a ×0,71, infrarroja ×0,57 a ×0,85) y casi
+  nada la lectura: dentro de medio punto en cuatro dedos arriba y de un punto en cinco abajo. Abajo lee más bajo
+  en los seis dedos (−0,1 a −1,0; −1,8 en 7484, con r >= 0,98 solo el 13 % del tramo), fuera del contraste nulo
+  (reposo central frente a los otros dos: ±0,3) en cinco; arriba no lee más alto (+0,0 a +0,45 en cuatro, −0,3 y
+  −1,2 en dos). Los tres reposos de cada dedo, dentro de 0,4 puntos. De la luz que cambia, el rojo respecto al
+  infrarrojo: 0,42-0,49 arriba y 0,67-0,94 abajo (R del pulso 0,59-0,65): la sangre que se acumula con la mano
+  abajo absorbe relativamente más rojo; descriptivo. El PI no responde igual en todos los dedos (índice izq.
+  ×2,2; anular izq. ×0,92); el hundimiento del índice derecho que Alex vio antes no se repitió en la sesión
+  (×1,75; V_TIA máx. 0,65 V). Para §2g: una mano caliente cuyo PI se duplica o se reduce a la mitad con la
+  postura lee dentro de 1 punto de sí misma, así que el exceso tras el frío no es el PI en sí ni la altura de la
+  mano a esta escala; vaciar la mano levantándola no sube la lectura (no apoya «la mano caliente lee bajo por su
+  sangre venosa», y tampoco lo descarta: la gravedad vacía las venas sin cerrar las anastomosis). `parse_session`
+  sacado de `after_cold_causes_20261203.py` para compartir el lector (mismos números). Un adulto, una repetición.
+  Sin commitear.
+
+- **[desarrollo] 2026-12-03 — Ensayo de presión del sensor sobre el dedo (sesión de las 22:00, solo mano
+  izquierda, los tres sensores uno encima de otro y apretados a la vez con la mano; 7 tramos de 1 min por reloj:
+  sin presión / media / sin (toses) / alta / sin / baja / sin; presión sin medir).**
+  `experiments/probe_pressure_20261203.py` (nuevo), informe §2i. Para este protocolo no había criterio fijado; se
+  usa la cuenta de §2h con la ventana acortada (últimos 40 s de cada minuto apretado menos la media de los dos
+  minutos sin apretar que lo rodean, r >= 0,98; efecto = 1 punto o más), dicho así en el informe. **La presión
+  mueve la lectura de 1 a 3 puntos, al instante y mientras dura:** seis de los ocho casos válidos pasan de 1
+  punto y del contraste nulo (±0,7): +1,7 (índice, media), +1,2 y +1,1 (anular, media y baja), −2,3 y −2,6
+  (corazón, media y alta), −2,8 (índice, baja); corazón con baja +0,4, anular con alta +0,4; índice con alta sin
+  R válido (PI 0,4 %, r 0,90). **El sentido no es único** ni crece con el nivel: no se cumple «apretar exprime
+  sangre venosa y la lectura sube». La luz responde en orden (infrarrojo ×1,4-2,5 con baja, ×1,7-2,9 con media,
+  ×2,0-4,6 con alta); el PI va en los dos sentidos (anular ×3,6 con media; corazón ×0,47) y con alta se hunde en
+  índice y anular. No es luz de un sensor en otro: la fase de ambiente queda por debajo del 1 % del nivel,
+  apretado o no. Un cambio de luz así es también de geometría (dedo aplastado). Para §2g: la presión puede mover
+  la lectura tanto como el exceso de la mano enfriada, así que hay que controlarla en cualquier ensayo con hielo;
+  en contra de que sea la causa de aquel exceso, tras el hielo la luz infrarroja solo estaba un 10-15 % por
+  encima y aquí toda presión que movió la lectura movió la luz un 40 % o más. Es tres veces lo que hizo la altura
+  de la mano. Un adulto, una repetición. Sin commitear.

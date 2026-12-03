@@ -53,8 +53,12 @@ FS = AP.FS
 
 
 def _parse(item):
-    """One session at 25 Hz with the photodiode currents, and its gain records (time, RF IR, RF red, ILED IR, red)."""
     name, sess = item
+    return name, parse_session(sess, COLS)
+
+
+def parse_session(sess, COLS):
+    """One session at 25 Hz with the columns asked for, and its gain records (time, RF IR, RF red, ILED IR, red)."""
     data = {c: [] for c in COLS}
     ar, at, base, idx, afe = [], [], 0, None, []
     for path in sorted(glob.glob(os.path.join(AP.ROOT, sess, "*_p[0-9][0-9].csv"))):
@@ -93,7 +97,7 @@ def _parse(item):
     for c in COLS:
         out[c] = np.array(data[c][:m]).reshape(-1, AP.DEC).mean(axis=1)
     out["afe"] = np.array([(np.interp(a[0], rows, t),) + a[1:] for a in afe], dtype=float).reshape(-1, 5)
-    return name, out
+    return out
 
 
 def load():
