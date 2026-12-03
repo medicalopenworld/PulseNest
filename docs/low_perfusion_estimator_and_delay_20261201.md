@@ -195,6 +195,124 @@ evaluable in b).
   reads 0.7 to 1.15 above the mean of the three in every window: steady offsets between fingers or probes.
 - Lag of the left hand against the right: 4-10 s with both warm, 15-25 s at PI 1-2.5 %, 33-54 s below 1 %.
 
+## 2e. Why the peak of R comes two minutes after breathing stops (added 2026-12-03)
+
+Observation of Alex on the fleet viewer, six probes, warm hands (PI 1-2 %): a breath-hold of about 100 s, and the
+peak of R about 120 s after he stopped breathing. `experiments/apnea_to_r_peak_20261203.py`: the shape of the
+breath-hold cycles recorded in block 3 (first 26 min, both hands warm), and a textbook oxygen-store model whose
+parameters are assumed (adult at rest), not measured on the subject.
+
+**The peak is not a latency.** R does not wait 120 s and then jump: it climbs during the hold and turns when
+blood oxygenated by the first breath reaches the finger. The 120 s are the hold itself plus the way to the finger:
+
+| Stage | What happens | Time |
+|---|---|---|
+| 1. Oxygen store | The lungs keep giving oxygen to the blood; alveolar PO2 falls from the first second, but on the flat top of the dissociation curve the saturation barely moves | saturation leaving the lungs is 1 point down after 8 to 23 s (model, by lung volume) |
+| 2. Lungs to finger | The blood itself travels (not the pulse wave): pulmonary veins, left heart, arteries, the finger's own bed | 15 to 20 s in an adult (literature; assumed 15 s + 5 s of mixing) |
+| 3. The library | 6 s sliding window of the R regression | 3 s |
+| → R leaves its baseline | 1 point of SpO2, 0.03 of R | about 45 s after the last breath |
+| 4. The rest of the hold | Now on the steep part of the curve: each second without breathing lowers the saturation more than the one before | until the first breath: 100 s |
+| 5. The first breath, delayed | Alveolar gas is restored in one or two breaths; that blood needs stages 2 and 3 to show | + 16 to 20 s |
+| → **Peak of R** | | **about 120 s** |
+
+**What the recording gives** (no breathing marks in it, so durations and shapes only):
+
+| Five full holds, right hand (PI 3-7 %) | |
+|---|---|
+| R rises before its peak for | 66 to 78 s, median 73 |
+| R falls by half after the peak in | 4 to 13 s |
+| Peak of R | 0.88 to 1.18 (89 to 78 % on the library curve, extrapolated below 85 %) |
+| Left hand later than the right | 3 to 16 s |
+
+- Rise of 73 s and peak at 120 s put the start of the rise about 45 s after the last breath. The model with a
+  deep breath in gives 46 s, and 70 s of rise. They agree.
+- The model's lowest reading comes 16-17 s after the first breath whatever the length of the hold (40 to 120 s):
+  the position of the peak says when the hold ENDED, not how fast the instrument answers.
+- Depth: after 100 s the model gives 88 % on full lungs (6 L) and 62 % on a normal breath (3.6 L). The recorded
+  78-89 % say these were full-lungs holds, or shorter than 100 s.
+- The asymmetry (a minute up, seconds down) is the physiology: desaturating is emptying a store, re-oxygenating
+  is one breath.
+
+**Tried and dropped: dating the holds from the signal.** The respiratory modulation of the PPG baseline
+(0.16-0.5 Hz, common to the six probes) does quieten during the holds, but not cleanly enough here: the quiet
+runs come out at 45 to 95 s depending on the threshold, and the end of a run falls 4 to 23 s before the right
+hand's peak. Slow vasomotor waves (about 0.1 Hz) and movement share the band.
+
+**What follows.**
+- "How long until an apnoea shows" is the 45 s (first visible change, adult, full lungs), not the 120 s. With
+  lungs not full the model gives about 31-34 s. A neonate's store is far smaller and its circulation faster
+  (10-20 s and 5-8 s in the literature); not measured here.
+- A hold with its recovery lasts 2 to 2.5 min. The 2 min windows of sections 2b-2d do not hold a whole cycle;
+  the analysis of block 3 with 4 min windows is in section 2f.
+- After several holds R shows smaller peaks every 26 to 36 s (min 7-9, 15-17, 20-24). They are single breaths
+  between holds (Alex, 2026-12-03: taken on purpose, to keep SpO2 low for a while). Each one is a small copy of
+  the cycle above: one breath, a fall of R in seconds, and the climb again.
+- To measure stages 1 to 5 instead of inferring them: a note (or a key) at the last breath and at the first one.
+  Done by the clock the same day: section 2f.
+
+## 2f. Breathing by the clock: the stages measured, and the two hands by level (block 4, added 2026-12-03)
+
+Session of Alex, 13:33 to 14:00, six probes as in 2c. Cycles of 5 min by the clock, starting at 13:40, 13:45 and
+13:55: 2 min without breathing, 2 min with one single breath every 30 s, 1 min breathing normally; 13:50-13:55
+without breath-holds. Both hands cold at the start; the right one warms first, the left one stays cold through
+the first two cycles and is warm in the third. No reference oximeter. The times of the breaths are the clock's as
+Alex followed it (no key pressed): good to a few seconds. `experiments/apnea_to_r_peak_20261203.py`, parts 3
+and 4; figure `block4_timed_breath_holds.png` (not versioned).
+
+**The stages of 2e, measured** (median of the three probes of a hand; seconds from the last breath unless said):
+
+| | 13:40 | 13:45 | 13:55 |
+|---|---|---|---|
+| Right hand: PI of its three fingers | 1.3-4.2 % | 1.5-4.9 % | 2.7-6.9 % |
+| R leaves its lowest value by 0.03 | 59 | 58 | 47 |
+| R half way up | 97 | 106 | 96 |
+| R turns after the first breath (taken at 120 s) | 149 | 148 | 141 |
+| Peak of R (SpO2 on the library curve) | 0.90 (88.8 %) | 0.93 (87.6 %) | 1.03 (83.7 %) |
+| From each of the four later breaths to the turn of R | 25 to 31 | 22 to 25 | 16 to 19 |
+| R half way down after breathing normally again | 37 | 32 | 21 |
+| Left hand: PI of its three fingers | 0.5-0.7 % (r below 0.8 in the hold) | 0.7-1.1 % | 2.7-2.9 % |
+| Left hand behind the right (cross-correlation) | 18 | 38 | 20 |
+| Left hand: from a breath to the turn of R | 45 to 57 | 57 to 69 | 31 to 44 |
+| Left hand: R half way down after breathing normally | 54 | 53 | 36 |
+
+- Section 2e inferred 45 s for the first visible change and 16-20 s from the first breath to the peak. Measured
+  on a warm hand: 47 to 59 s and 21 to 29 s. The picture of 2e holds; the way from the lungs to the finger is 5
+  to 10 s longer than assumed, except in the third cycle (warmest hand), which matches it.
+- Every single breath is seen: R turns, falls for about 10 s and climbs again until the next one arrives.
+- The delay belongs to the hand far more than to the finger's PI. Within the right hand the finger with the
+  lowest PI (1.2-1.5 %) turns 2 to 4 s after the other two (2.3 and 4.8 %). The whole hand gains 5 to 9 s between
+  the second cycle and the third.
+- The left hand at PI 2.7-2.9 % and r 0.997 is still 20 s behind the right. The table of section 2 (0 ± 3 s at
+  PI 2 % or more) does not hold for a hand that was cold a quarter of an hour before: the finger's PI does not
+  give the delay.
+- Breathing normally with no breath-holds (13:52:30-13:55:00) the right hand's R is 0.59 (101.0 % on the curve,
+  not clamped); after each recovery with full breaths it goes down to 0.42-0.48 (105 to 107 %). Both are shown as
+  100 %. Not investigated; it belongs to the shape of the curve at the top.
+
+**Left hand minus right hand, by saturation level** (pairs of 1 s; each left probe read later by its own delay,
+found by cross-correlation in windows of 4 min; r ≥ 0.98 in both hands; points of SpO2 on the library curve).
+The two levels were chosen on seeing the data.
+
+| | Right R below 0.62 (above 99.7 %) | Right R above 0.80 (below 92.7 %) | Left hand: PI, r, delay |
+|---|---|---|---|
+| Block 3, before the ice (26 min) | +0.8 to +1.1 (left R = 0.95-0.96 of right) | +0.7 to +1.4 (0.96-0.98) | 2.6-3.9 %, 0.997, 16 s |
+| Block 3, after the ice (17 min) | +2.2 to +2.9 (0.87-0.90) | +5.0 to +5.7 (0.85-0.86) | 1.2-1.6 %, 0.985-0.992, 23-27 s |
+| Block 4, 13:55 cycle (left hand cold until about 13:51) | +1.1 to +2.1 (0.90-0.95; under 40 s of data) | +2.6 to +3.4 (0.90-0.93) | 2.5-2.8 %, 0.997, 12 s |
+
+- This is block 3 redone with windows of 4 min (pending from 2d and 2e). The excess after the ice holds: +2.7 to
+  +3.1 points over the base on average (2d gave +2.3 to +2.5 with 2 min means).
+- It is not a constant: about +1.5 over the base near normal saturation and about +4 when desaturated. As a
+  ratio it is nearly the same at both levels: the left hand's R is 0.95-0.98 of the right's before the ice and
+  0.85-0.90 after it. The cold leaves R scaled down, not shifted.
+- A slower and more spread arrival of the blood (the delay goes from 16 to 25 s) flattens the peaks and fills
+  the troughs: it could add to the excess when desaturated, and it would take from it near normal saturation.
+  The +2.2 to +2.9 near normal saturation is therefore not that.
+- Block 4 points the same way with less weight: one cycle, and both hands came from cold that day (the right
+  one earlier). With the left hand cold (first two cycles) its r is below 0.98 almost throughout, so this
+  comparison cannot be made there.
+- Still not separated: probe temperature, tissue after the cold, or time. New fact for that question: whatever
+  it is, it multiplies R.
+
 ## 3. What the two findings do to each other, and what they mean
 
 - **The delay distorts the comparisons** (Alex): comparing instantaneous values of two fingers at different

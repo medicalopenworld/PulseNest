@@ -31593,3 +31593,47 @@ salvo este bloque.
   tiempo absoluto desde el inicio de la apnea, que suma lo que tarda en caer la saturación arterial, el resto de
   la apnea y el tránsito hasta el dedo. Consecuencia para el análisis: una ventana de 2 min no contiene un ciclo
   completo de apnea si el ciclo dura eso o más.
+
+- **[desarrollo] 2026-12-03 — Por qué el pico de R llega 120 s después de dejar de respirar (Alex: apnea de ~100 s,
+  seis dedos, manos templadas, PI 1-2 %; «haz un análisis profundo»).** `experiments/apnea_to_r_peak_20261203.py`,
+  informe abierto §2e, figura `apnea_to_r_peak.png` (no versionada). **El pico no es una latencia:** R sube durante
+  toda la apnea y gira cuando la sangre de la primera respiración llega al dedo. 120 s = los 100 s de la apnea +
+  ~20 s (tránsito pulmón-dedo 15-20 s de la bibliografía, mezcla, y 3 s de la ventana de 6 s). Grabado (bloque 3,
+  cinco apneas completas con las dos manos calientes): R sube durante 66-78 s (mediana 73) antes del pico y cae a
+  la mitad en 4-13 s; con el pico a 120 s, R se separa de su base ~45 s después de la última respiración. Modelo
+  de reservas de oxígeno (parámetros supuestos de adulto en reposo, no medidos): 46 s y 70 s de subida con los
+  pulmones llenos; el mínimo llega 16-17 s después de la primera respiración dure lo que dure la apnea (40-120 s);
+  a los 100 s da 88 % con pulmones llenos y 62 % con una inspiración normal (lo grabado, 78-89 % en la curva, dice
+  pulmones llenos). Intentado y descartado: fechar las apneas con la modulación respiratoria de la línea de base
+  del PPG (0,16-0,5 Hz, común a las seis sondas): no es limpia aquí (tramos quietos de 45 a 95 s según el umbral).
+  Consecuencias: lo que tarda en verse una apnea son los ~45 s, no los 120; un ciclo dura 2-2,5 min, así que las
+  ventanas de 2 min de §2b-2d no contienen un ciclo entero (pendiente: bloque 3 con ventanas de 4 min); para
+  medirlo de verdad, nota o tecla en la última y en la primera respiración. Sin commitear.
+  **Aclarado por Alex (3-dic):** los picos pequeños de R cada 26-36 s tras varias apneas (min 7-9, 15-17, 20-24
+  del bloque 3) son respiraciones sueltas hechas a propósito, para mantener el SpO2 bajo un rato. Informe §2e
+  corregido.
+
+- **[desarrollo] 2026-12-03 — Bloque 4: apneas con reloj, seis dedos (Alex, 13:33-14:00).** Programa de Alex:
+  ciclos de 5 min a las 13:40, 13:45 y 13:55 (2 min sin respirar + 2 min con una respiración cada 30 s + 1 min
+  respirando bien); 13:50-13:55 sin apneas; manos frías al empezar, la derecha se calienta antes, la izquierda
+  sigue fría en los dos primeros ciclos y está caliente en el tercero. Sin oxímetro de referencia; las marcas son
+  las del reloj (sin tecla). `experiments/apnea_to_r_peak_20261203.py` ampliado (partes 3 y 4), informe abierto
+  §2f, figura `block4_timed_breath_holds.png` (no versionada). **Etapas medidas (mano derecha):** R se separa de
+  su mínimo a los 47-59 s de la última respiración, va por la mitad a los 96-106 s y gira 21-29 s después de la
+  primera respiración (§2e había inferido 45 s y 16-20 s: se sostiene, con 5-10 s más de camino salvo con la mano
+  más caliente). Cada respiración suelta se ve: R gira 22-31 s después (16-21 s en el tercer ciclo). **El retraso
+  es de la mano, no del PI del dedo:** en la derecha el dedo con menos PI (1,2-1,5 %) gira 2-4 s después que los
+  otros dos (2,3 y 4,8 %); la izquierda con PI 2,7-2,9 % y r 0,997 sigue 20 s detrás (había estado fría un cuarto
+  de hora antes), y 38 s detrás con PI 0,7-1,1 %: la tabla de §2 («PI ≥ 2 %: 0 ± 3 s») no vale para una mano que
+  viene del frío. **Izquierda menos derecha por nivel de saturación** (pares de 1 s, retraso por ventanas de
+  4 min, r ≥ 0,98 en las dos manos; los dos niveles elegidos al ver los datos): bloque 3 antes del hielo +0,8 a
+  +1,1 puntos cerca de la saturación normal y +0,7 a +1,4 en desaturación; después del hielo +2,2 a +2,9 y +5,0
+  a +5,7; bloque 4, tercer ciclo, +1,1 a +2,1 (menos de 40 s de datos) y +2,6 a +3,4. Es el bloque 3 rehecho con
+  ventanas de 4 min (pendiente de §2d/§2e): el exceso tras el frío se mantiene (+2,7 a +3,1 sobre la base) y no
+  es una constante: como proporción es casi igual en los dos niveles (R izquierda = 0,95-0,98 de la derecha
+  antes, 0,85-0,90 después): el frío deja R multiplicado, no desplazado. Sigue sin separar: temperatura de la
+  sonda, tejido tras el frío o tiempo. Apuntado sin investigar: respirando normal sin apneas R = 0,59 (101,0 % en
+  la curva sin acotar) y tras cada recuperación con respiraciones hondas baja a 0,42-0,48 (105-107 %); las dos
+  cosas se muestran como 100 %. Sin commitear.
+  Añadido después (aviso del Stop hook): en el mismo script, `pa_end` del modelo queda inicializado antes del bucle
+  (aviso de pyflakes; los números no cambian, comprobado relanzándolo).
