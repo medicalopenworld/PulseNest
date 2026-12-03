@@ -88,9 +88,9 @@ def spo2(r):
     return AP.CURVE_A - AP.CURVE_B * r
 
 
-def tails(z, k):
+def tails(z, k, t0=T0):
     """Per step, over its last TAIL_S: medians of what is measured, and how much of it has r >= R_MIN."""
-    t = z[f"{k}|t"] - T0
+    t = z[f"{k}|t"] - t0
     ir = z[f"{k}|I_PD_LED1"] - z[f"{k}|I_PD_ALED1"]
     red = z[f"{k}|I_PD_LED2"] - z[f"{k}|I_PD_ALED2"]
     R, PI, RC = z[f"{k}|R"], z[f"{k}|PI"], z[f"{k}|R_METHOD2_REG_CORR"]
@@ -107,7 +107,7 @@ def tails(z, k):
             vtia=max(z[f"{k}|V_TIA_LED1"][m].max(), z[f"{k}|V_TIA_LED2"][m].max()),
             applied=(z[f"{k}|ProbeState"][m] == 2).mean(), hr=np.nanmedian(z[f"{k}|HR3"][m]),
             lib=np.nanmedian(z[f"{k}|SpO2"][m]), held=(z[f"{k}|SPO2_HOLD_REASON"][m] > 0).mean(),
-            afe=AC.settings(z[f"{k}|afe"], T0, n * STEP_S / 60, (n + 1) * STEP_S / 60)))
+            afe=AC.settings(z[f"{k}|afe"], t0, n * STEP_S / 60, (n + 1) * STEP_S / 60)))
     return rows
 
 

@@ -345,7 +345,7 @@ references are in the conversation log's session of this date; the ones named he
 | Positive bias at low perfusion in general | PI below 1.5 % reads high in Nellcor and Masimo against arterial blood (Gudelunas 2024); our fingers are at PI 1.1-1.3 % after the ice | It names the fact, not the mechanism; the same PI on the way down gave nothing here | Consistent; probably the same thing as the row above |
 | Smaller vessel calibre changes the ratio (pulsatile attenuation is not proportional to absorption in large vessels) | McEwen 2009: the ratios depend on finger temperature and vessel calibre | One study, read as abstract; expected to shrink in desaturation | Possible |
 | Slower, more spread arrival of the blood | Measured: delay 16 s to 23-27 s; hypothermia lengthens the finger's response (MacLeod 2005) | It cannot raise the reading at the floor or at the median | Explains the extra at the peaks, not the shift |
-| Contact pressure of the probe, posture and height of the hand | Not controlled and not recorded; ice and bags were handled on that hand; published effects of pressure reach 2 points below diastolic pressure, and a dependent finger reads 1.5 to 7.8 % lower (Kim 1986) | Three probes moved alike | **Live candidate.** Pressure by hand moves the reading 1 to 3 points, either way (section 2i); height: under 1 point (section 2h) |
+| Contact pressure of the probe, posture and height of the hand | Not controlled and not recorded; ice and bags were handled on that hand; published effects of pressure reach 2 points below diastolic pressure, and a dependent finger reads 1.5 to 7.8 % lower (Kim 1986) | Three probes moved alike | **Live candidate.** Pressure by hand moves the reading 1 to 3 points, either way (section 2i); repeated with a free finger: pulse closed at medium and high, under 1 point at low (section 2j); height: under 1 point (section 2h) |
 | Tissue blood volume changes the red / infrared path lengths | Infrared DC shows less blood after the ice | Models give under a few % above 70 % (Schmitt 1991, Mannheimer 1997) and the opposite direction | Unlikely |
 | LED wavelength with temperature | Multiplicative on R | 0.11 nm/°C on the red LED (Reynolds 1991): a LED 15 °C colder reads 0.5 to 1 point LOWER. Wrong direction for a cold probe; it would only add if the probe were warmer than at the start | Ruled out as the cause (it may hide part of it) |
 | Haemoglobin spectra with temperature | — | Under 1 % of R, wrong direction (Sfareni 1997) | Ruled out |
@@ -451,6 +451,61 @@ the measured hand, or the probes fixed). Against it being the cause of that exce
 light was 10 to 15 % above its level before, while every pressure here that moved the reading moved the light
 by 40 % or more. For use on a neonate, how tight the probe is wrapped is a source of error of this size (Bucher
 1994). One adult, one repetition, pressure not measured.
+
+## 2j. Pressing again with one finger left alone: the pressure was too much, and the free finger is no reference (added 2026-12-03)
+
+Alex's proposal after section 2i: press two fingers and leave the third alone, to subtract what the hand does by
+itself. Session of 22:33, left hand, the probes of the middle and ring fingers one on top of the other and
+pressed together by hand, the index free and still; the seven steps of 22:00 (none / medium / none / high / none
+/ low / none, 1 min each by the clock), read from the light since no note was typed. It is not the nine-minute
+programme with each level twice that was proposed, so the test of "same sign twice" cannot be applied. No force
+measured; order of the stack not recorded. `experiments/probe_pressure_ref_finger_20261203.py`.
+
+**Criterion, fixed before measuring:** D = SpO2 of the pressed finger minus SpO2 of the index, sample by sample,
+only with r >= 0.98 in both; the median of D over the last 40 s of each pressed minute minus the mean of that
+median in the two unpressed minutes around it; an effect is 1 point or more; the index is a reference only if
+its own reading changes by less than 0.7 points between pressed and unpressed minutes.
+
+| Finger | Level | Own reading | Minus the index | PI | IR light | r | Library |
+|---|---|---|---|---|---|---|---|
+| 87A4 left middle | low | -0.91 | -0.25 | x1.28 | x1.70 | 0.998 | published |
+| 87A4 left middle | medium | no valid R | no valid R | x0.09 (0.31 %) | x3.55 | 0.76 | held 91 % |
+| 87A4 left middle | high | no valid R | no valid R | x0.06 (0.26 %) | x3.60 | 0.57 | held |
+| 744C left ring | low | +0.09 | +0.65 | x1.75 | x1.63 | 0.999 | published |
+| 744C left ring | medium | no valid R | no valid R | x0.05 (0.27 %) | x4.82 | 0.71 | held |
+| 744C left ring | high | no valid R | no valid R | x0.04 (0.25 %) | x6.65 | 0.70 | held |
+
+SpO2 in points; PI and light relative to the mean of the two unpressed minutes around. Null (an unpressed minute
+against the unpressed ones before and after it): middle +0.00, +0.37; ring +0.23, +0.10; index -0.50, +0.33.
+
+- **Medium and high closed the pulse in both fingers, so they say nothing about the reading.** PI 0.25 to 0.31 %,
+  r 0.57 to 0.76, and the library held the reading, as it should. The pressure was well above that of 22:00 at
+  the same word: infrared light x3.6 and x4.8 at "medium" here, x1.7 to x2.9 then (section 2i), where the pulse
+  survived. A level named by the hand does not repeat from one session to the next.
+- **At low, under 1 point either way.** Middle -0.91 by itself and -0.25 against the index; ring +0.09 and +0.65.
+  The +1.1 of the ring at low of 22:00 does not repeat. The minute was not steady either: the light starts at
+  x1.5 to x1.8, sits at x1.4 to x1.7 and ends at x1.85, and the readings drift through it instead of stepping.
+- **The free finger does not carry the waves of the other two.** In the unpressed minutes the reading of the
+  index correlates with that of the middle and the ring at +0.05 to +0.80 (four of the eight under +0.3); the
+  spread of the difference (0.27 to 0.55 points) is larger than that of the pressed finger by itself (0.04 to
+  0.49) in seven of eight. The slow waves are each finger's own, and the index has the largest (0.33 to 0.55).
+  Subtracting it adds noise. By the letter of the criterion the index passes (its own change: -0.62 at low,
+  +0.21, +0.25), but only just, and its null is as large (-0.50, +0.33).
+- **On release the estimator dips for a few seconds, and the library holds almost all of it.** In the 2 to 10 s
+  after letting go, with the light falling back and PI jumping to 12-29 %, R with r >= 0.98 reads 4 to
+  21 points low (down to 87.5 and 79.5 in the ring). The library published 2 points or more below the level
+  before for 1.0 s at most (ring, first release, down to 87.5). Not separated here: a real dip of the blood that
+  re-enters, or the 6 s window holding the ramp of the light, which is common to the two channels and so passes
+  the r gate.
+- **After hard pressure the finger comes back fuller:** light 9 to 14 % below the first minute and PI x1.1 to
+  x1.4 (reactive hyperaemia); the reading 0.3 to 0.9 points above the first minute in both.
+- Of the light that changed, red relative to infrared: 0.62 to 0.70, as in section 2i.
+
+What it means. This session adds nothing for or against section 2i: where the pulse survived the effect was
+under 1 point, and the two levels that moved the reading at 22:00 were not reached with a pulse. Two things for
+the next attempt: the force has to be measured or bounded (a kitchen scale under the stack, or the infrared light
+kept under about x2.5 of its level at rest, where the pulse survived at 22:00), and a finger left alone is not a
+reference, so each level has to be repeated on the same finger instead. One adult, each level once.
 
 ## 3. What the two findings do to each other, and what they mean
 

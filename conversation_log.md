@@ -31761,3 +31761,27 @@ salvo este bloque.
   en contra de que sea la causa de aquel exceso, tras el hielo la luz infrarroja solo estaba un 10-15 % por
   encima y aquí toda presión que movió la lectura movió la luz un 40 % o más. Es tres veces lo que hizo la altura
   de la mano. Un adulto, una repetición. Sin commitear.
+
+- **[desarrollo] 2026-12-03 — Ensayo de presión con un dedo libre de referencia (propuesta de Alex; sesión de
+  las 22:33, mano izquierda, corazón y anular apilados y apretados a la vez, índice quieto).** Propuesto y con
+  criterio fijado antes de medir: D = SpO2 del dedo apretado menos SpO2 del índice, mediana de los últimos 40 s
+  de cada minuto apretado menos la media de D en los dos minutos sin apretar que lo rodean, r >= 0,98 en los dos;
+  efecto = 1 punto o más; sentido reproducible = mismo signo y más de 1 punto en las dos repeticiones de un
+  nivel; el índice vale como referencia si su lectura cambia menos de 0,7 puntos. Se propuso un programa de 9
+  min con cada nivel dos veces (sin presión alta) y la fuerza medida con una báscula; **la sesión se hizo con el
+  programa de las 22:00** (7 min: sin / media / sin / alta / sin / baja / sin), leído de la luz porque no hay
+  notas, con cada nivel una vez y sin medir la fuerza. `experiments/probe_pressure_ref_finger_20261203.py`
+  (nuevo), informe §2j. **Con media y alta el pulso se cerró en los dos dedos** (PI 0,25-0,31 %, r 0,57-0,76; la
+  librería retuvo la lectura): sin R válido. La presión fue bastante mayor que a las 22:00 con la misma palabra
+  (luz infrarroja ×3,6 y ×4,8 con «media»; entonces ×1,7-2,9). **Con baja, menos de 1 punto:** corazón −0,91
+  solo y −0,25 contra el índice; anular +0,09 y +0,65; el +1,1 del anular de las 22:00 no se repite. **El dedo
+  libre no sirve de referencia:** en los minutos sin apretar su lectura correla con la de los otros dos entre
+  +0,05 y +0,80 (cuatro de ocho por debajo de +0,3) y la diferencia es más dispersa que el dedo solo en siete de
+  ocho; las ondas lentas son de cada dedo. Por la letra del criterio el índice pasa (−0,62, +0,21, +0,25). El
+  criterio de reproducibilidad no se puede aplicar (cada nivel una vez). Al soltar, R con r >= 0,98 lee de 4 a
+  21 puntos bajo durante 2-10 s (la luz vuelve a su nivel, PI 12-29 %); la librería publicó 2 puntos o más
+  por debajo como mucho 1,0 s (anular, hasta 87,5); sin separar si es real o la rampa de luz dentro de la
+  ventana de 6 s. Esta sesión no añade nada a favor ni en contra de §2i. Para el siguiente intento: fuerza
+  medida o acotada (báscula, o luz infrarroja por debajo de ×2,5 del reposo) y repetir cada nivel en el mismo
+  dedo en vez de usar un dedo libre. `tails()` de `probe_pressure_20261203.py` recibe `t0` (mismos números).
+  Un adulto. Sin commitear.
