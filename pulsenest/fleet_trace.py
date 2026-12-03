@@ -44,6 +44,8 @@ def fit(text, width):
 PPG_FIELD    = 9      # $M3/$M4: mode,SmpCnt,Ts_us,LED2,LED1,ALED2,ALED1,LED2_SUB,LED1_SUB,PPG_DISP
 PI_FIELD     = 13     # $M4: PI in %, peak to peak (the row "PI %" of STATS_ROWS)
 R_FIELD      = 12     # $M4: R, the ratio SpO2 is read from (the row "R" of STATS_ROWS)
+# $M4: optical transmission of LED1 (infrared) and LED2 (red), A/A (the rows "OT1 ppm", "OT2 ppm")
+OT_IR_FIELD, OT_RED_FIELD = 31, 32
 SPO2_FIELD, SPO2_SQI_FIELD = 10, 11
 HR3_FIELD,  HR3_SQI_FIELD  = 18, 19
 PROBE_FIELD  = 22
@@ -215,6 +217,8 @@ class BoardTrace:
         self.y = deque()
         self.pi = deque()         # PI (%) at the same instants as y; NaN where the frame has none
         self.r = deque()          # R at the same instants as y; NaN where the frame has none
+        self.ot_ir = deque()      # OT of the infrared LED in ppm, same instants; NaN where the frame has none
+        self.ot_red = deque()     # OT of the red LED in ppm, same instants; NaN where the frame has none
         self.probe = "?"
         self.spo2 = self.spo2_sqi = self.hr3 = self.hr3_sqi = None
         self.samples = 0          # samples seen, before decimation
@@ -297,6 +301,13 @@ class BoardTrace:
         except (IndexError, ValueError):
             r = float("nan")
         self.r.append(r if r > 0 else float("nan"))    # 0 is "no R yet", not a ratio: a gap
+        # In ppm here, once, and not at every redraw: the viewer's OT view draws these as they are.
+        for field, ring in ((OT_IR_FIELD, self.ot_ir), (OT_RED_FIELD, self.ot_red)):
+            try:
+                ot = float(p[field]) * 1e6
+            except (IndexError, ValueError):
+                ot = float("nan")    # $M3 is short of it: a gap
+            ring.append(ot)
 
     def maybe_snapshot(self, now):
         """Close the averaging window if it is due. -> True if the displayed numbers changed.
@@ -377,6 +388,8 @@ class BoardTrace:
             self.y.popleft()
             self.pi.popleft()
             self.r.popleft()
+            self.ot_ir.popleft()
+            self.ot_red.popleft()
 
     def silent_for(self, now):
         return now - self.last_seen

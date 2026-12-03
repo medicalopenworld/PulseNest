@@ -60,6 +60,12 @@ def frame(ppg, probe="2", mode="M4", spo2="97.5", spo2_sqi="0.99",
 PI_FIELD = 13          # spec §4.2, the field the statistics test drives
 
 
+def saved_zoom_text(key):
+    """One board's entry in group zoom of the settings file ('' when it has none)."""
+    from PyQt5 import QtCore as _qc
+    return _qc.QSettings(V.SETTINGS_FILE, _qc.QSettings.IniFormat).value(f"zoom/{key}", "", type=str)
+
+
 CFG = (b"$CFG,sr=500,board=incunest_V18,mac=10:51:DB:50:87:A4,fw=0.13,lib=0.93*00\r\n")
 now = time.monotonic()
 
@@ -479,6 +485,76 @@ check(six.manual_zoom("10.0.6.0").get("r") == (0.5, 0.9), "a manual R range is o
 six.reset_zoom("10.0.6.0")
 check("r" not in six.manual_zoom("10.0.6.0") and r_view.autoRangeEnabled()[1], "and the A button puts R back on automatic")
 check(V.Viewer.decode_zoom("r=0.5:0.9;pi=1:3") == {"pi": (1.0, 3.0), "r": (0.5, 0.9)}, "the zoom text carries r")
+# ── the WAVEFORM selector: PPG_DISP, or OT IR + OT RED on one axis (2026-12-03) ───────────
+for _ in range(T.DECIM):
+    pi_tr.feed(frame("1.0e-05", extra={T.OT_IR_FIELD: "8.0e-05", T.OT_RED_FIELD: "6.0e-05"}), time.monotonic())
+short = T.BoardTrace("10.0.6.99", time.monotonic())
+for _ in range(T.DECIM):
+    short.feed(("$" + ",".join(["M3", "1", "0"] + ["1.0e-05"] * 20) + "*00\r\n").encode(), time.monotonic())
+check(abs(pi_tr.ot_ir[-1] - 80.0) < 1e-6 and abs(pi_tr.ot_red[-1] - 60.0) < 1e-6
+      and len(pi_tr.ot_ir) == len(pi_tr.ot_red) == len(pi_tr.t)
+      and len(short.ot_ir) == len(short.t) == 1 and short.ot_ir[-1] != short.ot_ir[-1],
+      "the trace keeps the two OT in ppm beside the waveform, and a frame without them is a gap",
+      f"{list(pi_tr.ot_ir)[-1:]} {list(pi_tr.ot_red)[-1:]} {list(short.ot_ir)}")
+red_curve = six.ot_curves["10.0.6.0"]
+left0, box0, curve0 = plot0.getAxis("left"), plot0.getViewBox(), six.bands["10.0.6.0"][1]
+six.redraw()
+check(six.view == V.VIEW_PPG and six.view_combo.currentData() == V.VIEW_PPG and not red_curve.isVisible()
+      and list(curve0.getData()[1]) == list(pi_tr.y),
+      "a first run draws PPG_DISP, and the red OT curve is not shown")
+six.set_view(V.VIEW_OT)
+for _ in range(3):
+    six.redraw()
+    app.processEvents()
+check(list(curve0.getData()[1]) == list(pi_tr.ot_ir) and list(red_curve.getData()[1]) == list(pi_tr.ot_red)
+      and red_curve.isVisible() and red_curve.getViewBox() is box0 and left0.label.isVisible()
+      and six.view_combo.currentData() == V.VIEW_OT,
+      "the OT view draws OT IR and OT RED in the same view, against the one left axis")
+_lo, _hi = box0.viewRange()[1]
+check(box0.autoRangeEnabled()[1] and _lo <= 60.0 and _hi >= 80.0,
+      "and the automatic scale holds both levels", f"{_lo} {_hi}")
+plot0.setYRange(40, 90, padding=0)
+six._zoom_touched("10.0.6.0")
+six._flush_zoom()
+check(six.manual_zoom("10.0.6.0") == {"ot": (40.0, 90.0)} and saved_zoom_text("ABABABABAB00") == "ot=40:90",
+      "a manual range in the OT view is saved as ot, not as PPG_DISP's y",
+      f"{six.manual_zoom('10.0.6.0')} {saved_zoom_text('ABABABABAB00')}")
+six.set_view(V.VIEW_PPG)
+app.processEvents()
+check(box0.autoRangeEnabled()[1] and not red_curve.isVisible() and len(red_curve.getData()[0] or []) == 0
+      and not left0.label.isVisible() and six.manual_zoom("10.0.6.0") == {"ot": (40.0, 90.0)},
+      "back on PPG_DISP the axis is automatic again, the red curve is gone and the OT range is kept aside",
+      str(six.manual_zoom("10.0.6.0")))
+plot0.setYRange(-1e-5, 1e-5, padding=0)
+six.reset_zoom("10.0.6.0")
+check(box0.autoRangeEnabled()[1] and saved_zoom_text("ABABABABAB00") == "ot=40:90",
+      "the A button resets what is on screen and leaves the other view's range", saved_zoom_text("ABABABABAB00"))
+plot0.setYRange(-1e-5, 1e-5, padding=0)
+six._zoom_touched("10.0.6.0")
+six._flush_zoom()
+six.set_view(V.VIEW_OT)
+check(tuple(box0.viewRange()[1]) == (40.0, 90.0) and saved_zoom_text("ABABABABAB00") == "y=-1e-05:1e-05;ot=40:90",
+      "and the OT view gets its own range back; the file holds one range per view", saved_zoom_text("ABABABABAB00"))
+nxt = V.Viewer(("127.0.0.1", 15999), 15.0)
+ntr = nxt.traces["10.0.8.0"] = T.BoardTrace("10.0.8.0", time.monotonic())
+ntr.feed(CFG.replace(b"10:51:DB:50:87:A4", b"AB:AB:AB:AB:AB:00"), time.monotonic())
+ntr.feed(frame("1.0e-05"), time.monotonic())
+nxt.redraw()
+nbox = nxt.bands["10.0.8.0"][0].getViewBox()
+check(nxt.view == V.VIEW_OT and nxt.view_combo.currentData() == V.VIEW_OT and nxt.ot_curves["10.0.8.0"].isVisible()
+      and tuple(nbox.viewRange()[1]) == (40.0, 90.0),
+      "the next run comes up in the saved view with that board's OT range", f"{nxt.view} {nbox.viewRange()[1]}")
+nxt.set_view(V.VIEW_PPG)
+check(all(abs(a - b) < 1e-12 for a, b in zip(nbox.viewRange()[1], (-1e-5, 1e-5))) and not nbox.autoRangeEnabled()[1],
+      "and switching it to PPG_DISP brings that view's saved range", str(nbox.viewRange()[1]))
+nxt.close()
+six.reset_zoom("10.0.6.0")              # still on the OT view: its range
+six.set_view(V.VIEW_PPG)
+six.reset_zoom("10.0.6.0")
+check(six.manual_zoom("10.0.6.0") == {} and saved_zoom_text("ABABABABAB00") == "",
+      "the A button in each view leaves the board with no saved zoom", saved_zoom_text("ABABABABAB00"))
+check(V.Viewer.decode_zoom("ot=40:90;y=1:2;ot_red=1:2") == {"y": (1.0, 2.0), "ot": (40.0, 90.0)},
+      "the zoom text carries ot, and a part it does not know is dropped")
 # ── a manual zoom is remembered per board (2026-12-02) ────────────────────────────────────
 def saved_zoom():
     s = QtCore.QSettings(V.SETTINGS_FILE, QtCore.QSettings.IniFormat)

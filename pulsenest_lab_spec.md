@@ -1171,17 +1171,35 @@ built like the PI's; a `PlotItem` has one right axis only, so R's is an `AxisIte
 of the plot's inner grid. Two axes and not one because PI (0.2 to 10 %) and R (0.4 to 1.2) do not share a
 scale. The wheel and drag on the green axis act on R alone; it auto-ranges until the user zooms.
 
-**A manual zoom is remembered (2026-12-02).** Per board, by MAC, in `fleet_ppg_viewer.ini`, group `zoom`:
-`<MAC>=x=lo:hi;y=lo:hi;pi=lo:hi;r=lo:hi`, with only the parts that are manual (`x` the band's seconds, `y`
-the waveform's axis, `pi` the PI's axis, `r` R's axis). Y is manual when its auto-range is off; X never auto-ranges in this
+**The WAVEFORM selector: PPG_DISP, or OT IR + OT RED (2026-12-03, Alex).** A combo box in the toolbar,
+one choice for every band, saved as `waveform=ppg|ot` (`Viewer.view`, `set_view()`). `ppg` is the view the
+window always had. `ot` draws the optical transmission of each LED as the board publishes it (`$M4` fields
+31 and 32, `OT_LED1` infrared and `OT_LED2` red), in ppm: `BoardTrace.ot_ir` and `ot_red` hold them beside
+`y`, already in ppm, NaN where the frame is short of them. **Both on the plot's own left axis and one
+scale** (Alex, the same day; a first version gave the red a left axis of its own): infrared on the plot's
+curve, red on a second curve in the same view (`Viewer.ot_curves`), hidden and emptied in the `ppg` view.
+The axis label is the legend, each name in its curve's colour. One axis so that the two levels and the two
+pulses read in the same ppm. Why a selector and not a replacement: PPG_DISP has the level filtered out, and
+the level (how much light crosses the finger) is what moves when a hand is raised, cooled or pressed; but on
+the raw OT the pulse is a ripple of PI % on its level and the axis has to hold both levels. Measured on the
+six fingers of 2026-12-03 (session of 13:33): OT IR 50 to 81 ppm, OT RED 28 to 64 ppm (0.5 to 1.1 of the
+infrared's), which leaves the infrared pulse 2 to 10 % of the band's height on the automatic scale. And
+after a step of level the scale opens to hold the step until it scrolls off. PI and R are drawn in both views.
+
+**A manual zoom is remembered (2026-12-02; one range per view since 2026-12-03).** Per board, by MAC, in `fleet_ppg_viewer.ini`, group `zoom`:
+`<MAC>=x=lo:hi;y=lo:hi;pi=lo:hi;r=lo:hi;ot=lo:hi`, with only the parts that are manual (`x` the band's seconds, `y`
+PPG_DISP's axis, `pi` the PI's axis, `r` R's axis, `ot` the OT view's axis, in ppm). The
+waveform's axis is one and holds PPG_DISP or the two OT depending on the view: its range in the view that is not
+on screen is kept aside (`Viewer._other_y`) and put back when the view changes. Y is manual when its auto-range is off; X never auto-ranges in this
 window, so it is manual when it differs from the selector's (−window, 0). Saved 500 ms after the last
 wheel step or drag (`sigRangeChangedManually`) and again on close (a range typed in pyqtgraph's context
 menu emits no signal). Restored once per band when the board's `$CFG` names its MAC; an axis already
 zoomed in that band keeps what it has. An axis on automatic is not in the file. The band's `A` button
-puts its four ranges back on automatic (X to the selector's seconds) and removes the board's entry.
+puts the ranges on screen back on automatic (X to the selector's seconds) and removes them from the
+board's entry; the range of the view that is not on screen stays.
 Choosing another SECONDS ON SCREEN resets every band's X and keeps a manual Y.
 
-Verified by `test_pulsenest/fleet_ppg_viewer_test.py` (114 offline checks since 2026-12-02, 76 since v1.94, no hub and no board: the field it
+Verified by `test_pulsenest/fleet_ppg_viewer_test.py` (133 offline checks since 2026-12-03, 114 since 2026-12-02, 76 since v1.94, no hub and no board: the field it
 reads, decimation, trimming by time rather than by point count, state colouring, LOST, one band
 per MAC across a lease change, malformed lines never raising, the bedside numbers, the statistics
 arithmetic and its window, the four columns and that no cell can outgrow the width it was

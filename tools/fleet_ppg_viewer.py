@@ -83,11 +83,26 @@ What it draws, and why those choices:
   publishes (field 12), in green, on an axis of its own to the right of the PI's. PI and R do not
   share a scale (PI 0.2 to 10 %, R 0.4 to 1.2), so one axis for both would flatten one of them.
   The wheel or a drag on the green axis zooms R alone. No R yet (0) is a gap in the line.
+- **The WAVEFORM selector: PPG_DISP, or OT IR + OT RED** (2026-12-03, Alex). PPG_DISP is the pulse
+  with its level filtered out; what changes when a hand is raised, cooled or pressed is the level
+  (how much light crosses the finger), and that was only visible afterwards, in the analysis. The
+  second view draws the optical transmission of each LED as the board publishes it (fields 31 and
+  32, in ppm), infrared and red **on the same left axis and the same scale** (Alex, the same day,
+  after a first version with an axis each): the two levels and the two pulses can be compared by
+  eye, in the same ppm. The cost is known and is why it is a selector and not a replacement. The
+  pulse is a ripple of PI % on its level, and the axis has to hold both levels: on the six
+  fingers of 2026-12-03 the red level was 0.5 to 1.1 of the infrared's, which leaves the pulse
+  2 to 10 % of the band's height. And after a step of level the automatic scale opens to hold
+  the step until it scrolls off. One choice for every band, in the toolbar, remembered in the
+  file (`waveform`). PI and R are drawn in both.
 - **A manual zoom is remembered** (2026-12-02, Alex): per board, by MAC, in fleet_ppg_viewer.ini
-  (group `zoom`). Four ranges, each saved only while it is manual: the waveform's Y, the PI's Y,
-  R's Y and the band's X. An axis left on automatic is not in the file and comes back automatic. The
-  small `A` at the bottom left of a band puts its four ranges back on automatic and forgets
-  them. Choosing another SECONDS ON SCREEN resets every band's X, as it always did.
+  (group `zoom`). Five ranges, each saved only while it is manual: the band's X, PPG_DISP's Y (`y`),
+  the PI's Y, R's Y, and the OT view's Y (`ot`, in ppm). The waveform's axis holds PPG_DISP in
+  one view and the two OT in the other, so it has one range per view and the view that is not on
+  screen keeps its own. An axis left on automatic is not in the file and comes back automatic.
+  The small `A` at the bottom left of a band puts the ranges on screen back on automatic and
+  forgets them; the other view's stays. Choosing another SECONDS ON SCREEN resets every band's
+  X, as it always did.
 - **The bands can be reordered** (2026-12-02, Alex): two small buttons, up and down, at the right
   end of each band swap it with its neighbour, and the whole row moves — waveform, numbers and
   statistics. With one probe per finger the useful order is the hand's, not the order in which
@@ -138,6 +153,12 @@ from pulsenest.fleet_widgets import (make_stats_widget, panel_width, stats_cell_
 REDRAW_MS    = 100
 PI_COLOUR    = "#FFA030"     # the PI curve and its axis, on the right
 R_COLOUR     = "#5FD38D"     # the R curve and its axis, to the right of the PI's
+PPG_COLOUR   = "#44AAFF"     # PPG_DISP, the waveform of the default view
+OT_IR_COLOUR = "#C9A0FF"     # OT view: the infrared LED's OT
+OT_RED_COLOUR = "#FF6060"    # OT view: the red LED's OT, on the same axis and scale as the infrared's
+# What the WAVEFORM selector offers (2026-12-03): the band-passed pulse, or the two OT as they are.
+VIEW_PPG, VIEW_OT = "ppg", "ot"
+VIEWS = ((VIEW_PPG, "PPG_DISP"), (VIEW_OT, "OT IR + OT RED"))
 DRAIN_MS     = 20
 # What the SECONDS ON SCREEN selector offers. 5 s shows the shape of each beat; 30-120 s a breath
 # hold from start to recovery; 300 s the whole of one. At 50 Hz on screen (fleet_trace.DECIM) 300 s
@@ -176,6 +197,14 @@ class Viewer(QtWidgets.QMainWindow):
                             f"(hub {hub[0]}:{hub[1]}, read-only)")
         self._restore_geometry()
         self.window_s = window_s
+        # What every band draws: PPG_DISP, or the two OT (2026-12-03). Remembered in the .ini.
+        self.view = QtCore.QSettings(SETTINGS_FILE, QtCore.QSettings.IniFormat).value("waveform", VIEW_PPG, type=str)
+        if self.view not in dict(VIEWS):
+            self.view = VIEW_PPG
+        self.ot_curves = {}      # ip -> the red LED's OT curve, in the plot beside the waveform's (OT view)
+        # ip -> the manual Y range of the waveform's axis in the view that is NOT on screen (None:
+        # automatic). The axis is one; what it holds depends on the view, so each view has its range.
+        self._other_y = {}
         self.traces = {}
         self.aux = set()       # IPs classified as auxiliary sources (AUX_PREFIXES): no band
         self.bands = {}          # ip -> (PlotItem, PlotDataItem, LabelItem, LabelItem)
@@ -247,6 +276,57 @@ class Viewer(QtWidgets.QMainWindow):
         self.window_combo.currentIndexChanged.connect(
             lambda i: self.set_window_s(self.window_combo.itemData(i)))
         bar.addWidget(self.window_combo)
+        bar.addWidget(QtWidgets.QLabel("   WAVEFORM "))
+        self.view_combo = QtWidgets.QComboBox()
+        for key, text in VIEWS:
+            self.view_combo.addItem(text, key)
+        self.view_combo.setCurrentIndex(self.view_combo.findData(self.view))
+        self.view_combo.setToolTip(
+            "What each band draws, for every board at once.\n"
+            "PPG_DISP: the infrared pulse, band-passed and inverted by the library. The shape of the pulse.\n"
+            "OT IR + OT RED: the optical transmission of each LED as it is, in ppm: pulse and level\n"
+            "together, both on one axis and one scale. The level is how much light crosses the finger.\n"
+            "PI and R are drawn in both. Each view keeps its own zoom. Remembered in fleet_ppg_viewer.ini.\n\n"
+            "Source: Viewer.view -> $M4 field 9 (PPG_DISP), or fields 31 and 32 (OT_LED1 infrared, OT_LED2 red).")
+        self.view_combo.currentIndexChanged.connect(lambda i: self.set_view(self.view_combo.itemData(i)))
+        bar.addWidget(self.view_combo)
+
+    def set_view(self, view):
+        """Change what every band draws. The waveform's axis keeps one manual range per view: the
+        one on screen is put aside and the other view's comes back (none: automatic)."""
+        if view == self.view or view not in dict(VIEWS):
+            return
+        self.view = view
+        self.view_combo.setCurrentIndex(self.view_combo.findData(view))
+        for ip, (plot, *_) in self.bands.items():
+            box = plot.getViewBox()
+            aside = None if box.autoRangeEnabled()[1] else tuple(box.viewRange()[1])
+            back, self._other_y[ip] = self._other_y.get(ip), aside
+            if back:
+                plot.setYRange(*back, padding=0)
+            else:
+                plot.enableAutoRange(axis="y", enable=True)
+            self._dress_band(ip)
+        QtCore.QSettings(SETTINGS_FILE, QtCore.QSettings.IniFormat).setValue("waveform", view)
+        self.redraw()
+
+    def _dress_band(self, ip):
+        """One band dressed for the view in force: the red curve, the left axis's label, the colours."""
+        plot, curve = self.bands[ip][:2]
+        red = self.ot_curves[ip]
+        left = plot.getAxis("left")
+        ot = self.view == VIEW_OT
+        red.setVisible(ot)
+        if not ot:
+            red.setData([], [])             # nothing of it left for the automatic scale to hold
+        left.enableAutoSIPrefix(not ot)
+        if ot:
+            # The label is the legend: each name in its curve's colour.
+            left.setLabel(f"<span style='color:{OT_IR_COLOUR};'>OT IR</span> "
+                          f"<span style='color:{OT_RED_COLOUR};'>OT RED</span> ppm")
+        else:
+            left.showLabel(False)
+        curve.setPen(pg.mkPen(OT_IR_COLOUR if ot else PPG_COLOUR, width=1))
 
     def set_window_s(self, seconds):
         """Change the seconds on screen live: every trace trims to it, every band rescales."""
@@ -316,6 +396,8 @@ class Viewer(QtWidgets.QMainWindow):
         pi_parts = self.pi_parts.pop(ip, None)
         self._zoom_applied.pop(ip, None)
         self._zoom_dirty.discard(ip)
+        self._other_y.pop(ip, None)
+        self.ot_curves.pop(ip, None)        # the curve itself is in the plot
         if pi_parts is not None:
             self.layout_widget.scene().removeItem(pi_parts[0])
         r_parts = self.r_parts.pop(ip, None)
@@ -356,7 +438,10 @@ class Viewer(QtWidgets.QMainWindow):
         plot.showGrid(x=True, y=True, alpha=0.2)
         plot.setXRange(-self.window_s, 0, padding=0)
         plot.setLabel("bottom", "seconds ago")
-        curve = plot.plot(pen=pg.mkPen("#44AAFF", width=1))
+        # The red LED's OT, for the OT view (2026-12-03): in the plot itself, so it shares the
+        # infrared's axis and scale. Made first, so the infrared is drawn over it.
+        ot_red_curve = plot.plot(pen=pg.mkPen(OT_RED_COLOUR, width=1), connect="finite")
+        curve = plot.plot(pen=pg.mkPen(PPG_COLOUR, width=1), connect="finite")
         # PI over the same seconds, against the right axis (2026-12-02). A second ViewBox, as in
         # pyqtgraph's MultiplePlotAxes example: X linked to the plot, Y its own. It sits BELOW the
         # layout (z -10) so the plot area's wheel and drag still go to the waveform's view; the
@@ -402,12 +487,14 @@ class Viewer(QtWidgets.QMainWindow):
         follow()
         self.pi_parts[ip] = (pi_view, pi_curve)
         self.r_parts[ip] = (r_view, r_curve, r_axis, follow)
+        self.ot_curves[ip] = ot_red_curve
         # A manual zoom is saved half a second after the last wheel step or drag (2026-12-02).
         for view in (main_view, pi_view, r_view):
             view.sigRangeChangedManually.connect(lambda *_, ip=ip: self._zoom_touched(ip))
         plot.autoBtn.clicked.connect(lambda *_, ip=ip: self.reset_zoom(ip))
-        plot.autoBtn.setToolTip("Back to automatic: waveform Y, PI Y, R Y and the seconds on screen.\n"
-                                "The saved zoom of this board is forgotten.\n\n"
+        plot.autoBtn.setToolTip("Back to automatic: every Y axis on screen and the seconds on screen.\n"
+                                "The saved zoom of this board is forgotten, except the range of the\n"
+                                "WAVEFORM view that is not on screen.\n\n"
                                 "Source: Viewer.reset_zoom() -> group zoom of fleet_ppg_viewer.ini.")
         numbers = self.layout_widget.addLabel("", row=row, col=1, justify="right")
         numbers.item.setTextWidth(self._panel_w)
@@ -446,6 +533,7 @@ class Viewer(QtWidgets.QMainWindow):
         self.bands[ip] = (plot, curve, numbers, stats)
         self.band_rows[ip] = row
         self.movers[ip] = mover
+        self._dress_band(ip)
         return self.bands[ip]
 
     # ── the order of the bands (2026-12-02) ───────────────────────────────────────────────
@@ -576,9 +664,13 @@ class Viewer(QtWidgets.QMainWindow):
             self._apply_saved_zoom(ip, tr)
             plot.setTitle(tr.title(now), color=tr.state_colour(now), size="11pt")
             ago = [t - now for t in tr.t]
-            curve.setData(ago, list(tr.y))
+            if self.view == VIEW_OT:
+                curve.setData(ago, list(tr.ot_ir))
+                self.ot_curves[ip].setData(ago, list(tr.ot_red))
+            else:
+                curve.setData(ago, list(tr.y))
             # The waveform's view can MOVE without changing size (an axis next to it gets wider),
-            # and sigResized does not say so: put the two overlays over it at every redraw.
+            # and sigResized does not say so: put the overlays over it at every redraw.
             self.r_parts[ip][3]()
             self.pi_parts[ip][1].setData(ago, list(tr.pi))
             self.r_parts[ip][1].setData(ago, list(tr.r))
@@ -672,7 +764,12 @@ class Viewer(QtWidgets.QMainWindow):
 
     # ── manual zoom, persisted per MAC (2026-12-02) ──
     _ZOOM_GROUP = "zoom"
-    _ZOOM_PARTS = ("x", "y", "pi", "r")  # the band's X, the waveform's Y, the PI's Y, R's Y
+    # The band's X, PPG_DISP's Y, the PI's Y, R's Y, and the OT view's Y (ppm, both LEDs).
+    _ZOOM_PARTS = ("x", "y", "pi", "r", "ot")
+
+    def _y_keys(self):
+        """-> (the zoom part the waveform's axis holds in the view on screen, and in the other)."""
+        return ("ot", "y") if self.view == VIEW_OT else ("y", "ot")
 
     @staticmethod
     def encode_zoom(parts):
@@ -706,16 +803,21 @@ class Viewer(QtWidgets.QMainWindow):
 
     def manual_zoom(self, ip):
         """The ranges of one band that are manual now. Y is manual when its auto-range is off;
-        X never auto-ranges here, so it is manual when it is not the selector's (-window_s, 0)."""
+        X never auto-ranges here, so it is manual when it is not the selector's (-window_s, 0).
+        The waveform's axis counts twice: what it holds on screen, and the range put aside for the
+        other WAVEFORM view."""
         view = self.bands[ip][0].getViewBox()
         pi_view = self.pi_parts[ip][0]
+        shown, other = self._y_keys()
         parts = {}
         (x0, x1), y = view.viewRange()
         tol = 1e-3 * max(1.0, self.window_s)
         if not view.autoRangeEnabled()[0] and (abs(x0 + self.window_s) > tol or abs(x1) > tol):
             parts["x"] = (x0, x1)
         if not view.autoRangeEnabled()[1]:
-            parts["y"] = tuple(y)
+            parts[shown] = tuple(y)
+        if self._other_y.get(ip):
+            parts[other] = self._other_y[ip]
         if not pi_view.autoRangeEnabled()[1]:
             parts["pi"] = tuple(pi_view.viewRange()[1])
         r_view = self.r_parts[ip][0]
@@ -732,10 +834,13 @@ class Viewer(QtWidgets.QMainWindow):
         saved = self._saved_zoom.get(self._mac_key(tr.mac), {})
         now = self.manual_zoom(ip)
         plot, pi_view = self.bands[ip][0], self.pi_parts[ip][0]
+        shown, other = self._y_keys()
         if "x" in saved and "x" not in now:
             plot.setXRange(*saved["x"], padding=0)
-        if "y" in saved and "y" not in now:
-            plot.setYRange(*saved["y"], padding=0)          # turns the Y auto-range off
+        if shown in saved and shown not in now:
+            plot.setYRange(*saved[shown], padding=0)        # turns the Y auto-range off
+        if other in saved and other not in now:
+            self._other_y[ip] = saved[other]                # put back when the view changes
         if "pi" in saved and "pi" not in now:
             pi_view.setYRange(*saved["pi"], padding=0)
         if "r" in saved and "r" not in now:
@@ -771,9 +876,10 @@ class Viewer(QtWidgets.QMainWindow):
         s.endGroup()
 
     def reset_zoom(self, ip):
-        """The band's `A` button: the four ranges back on automatic, and the saved zoom gone.
+        """The band's `A` button: every range on screen back on automatic, and its saved zoom gone.
         pyqtgraph's own handler has already put the waveform's two axes on auto-range; X goes
-        back to the selector's seconds, which is this window's meaning of automatic."""
+        back to the selector's seconds, which is this window's meaning of automatic. The range
+        of the WAVEFORM view that is not on screen is not touched: nobody is looking at it."""
         if ip not in self.bands:
             return
         plot, pi_view = self.bands[ip][0], self.pi_parts[ip][0]

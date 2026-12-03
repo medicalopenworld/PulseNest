@@ -31637,3 +31637,88 @@ salvo este bloque.
   cosas se muestran como 100 %. Sin commitear.
   Añadido después (aviso del Stop hook): en el mismo script, `pa_end` del modelo queda inicializado antes del bucle
   (aviso de pyflakes; los números no cambian, comprobado relanzándolo).
+
+- **[desarrollo] 2026-12-03 — Causas de la subida de SpO2 tras el frío: comprobaciones sobre lo grabado (Alex:
+  «análisis profundo con la lista de posibles causas», y quiere un ensayo nuevo con la presión de la sonda).**
+  `experiments/after_cold_causes_20261203.py` (nuevo), bloque 3 del 2-dic. (1) La que cambió es la mano enfriada,
+  no la de referencia: el percentil 5 de R (tras cada recuperación, saturación arterial 99-100 % en las dos
+  manos) es igual en la derecha antes y después (0,559/0,516/0,548 → 0,559/0,522/0,550) y baja en la izquierda
+  (0,509/0,526/0,525 → 0,491/0,474/0,489). (2) No son los ajustes: corriente de LED 49,8 mA siempre, ganancias
+  iguales antes y después en dos de las tres sondas de la izquierda, luz ambiente ≤ 1,5 % y restada. (3) El dedo
+  no ha vuelto tras el hielo: 10-15 % más de infrarrojo en el fotodiodo que antes, PI 1,1-1,3 % frente a
+  2,1-3,2 %. (4) El estado instantáneo no da el exceso: bajando al frío (min 18-20, PI 0,9-2,1 %) R izquierda /
+  R derecha = 0,94-0,99; volviendo (min 40-50, PI 1,0-2,0 %, misma luz, mismo retraso) 0,80-0,92, sin atenuarse
+  en 12 min. Buscado en log, BACKLOG y docs: no hay ningún ensayo previo de SpO2 frente a presión de la sonda
+  (solo perturbaciones para HR1 y el dedo apretado de la detección de sonda). Bibliografía (frío y presión de
+  contacto) encargada a un subagente, en curso; la lista de causas y la propuesta del ensayo, pendientes de ella.
+  Sin commitear.
+
+- **[desarrollo] 2026-12-03 — Causas de la subida tras el frío: lista cerrada con la bibliografía; corrección; y
+  propuesta del ensayo de presión.** Informe abierto §2g (tabla de candidatos). **Corrección a lo escrito hoy
+  mismo en §2f y en el bloque anterior («el frío deja R multiplicado, no desplazado»):** por percentiles de R
+  (sin alinear en el tiempo) el cambio de la izquierda frente a la derecha es +1,5 puntos en el suelo, +1,3 en
+  la mediana y +3,6 en los picos: igual en suelo y mediana, mayor solo en los picos, que es donde una llegada más
+  lenta y dispersa aplana la curva. Un desplazamiento de ~1,4 puntos más picos aplanados encaja mejor que un
+  escalado; no están separados. **Candidatos (bibliografía por subagente, casi toda de resúmenes, sin verificar
+  contra los textos completos):** primero, la vasoconstricción que cierra las anastomosis arteriovenosas y quita
+  sangre venosa pulsátil de la lectura (mano a 15 °C lee más que la otra a 45 °C, Schramm 1997; +2 % con
+  vasoconstricción a igual PaO2, Hynson 1992; dedos fríos 99-100 % frente a 96-97 %, Masimo; PI < 1,5 % lee alto
+  en Nellcor y Masimo, Gudelunas 2024): nuestro +1,5 arriba cae dentro de los 2-3 puntos publicados, y bajo esa
+  explicación la que lee bajo es la mano caliente. Posibles: calibre de los vasos (McEwen 2009); presión de
+  contacto, postura y altura de la mano (sin controlar). Descartados: longitud de onda del LED con la
+  temperatura (0,11 nm/°C, Reynolds 1991: un LED 15 °C más frío lee 0,5-1 punto MENOS), espectros de la
+  hemoglobina, luz que rodea el dedo (forma contraria, Barker 1993), ruido por el estimador, ganancias y
+  corriente de LED, luz ambiente, deriva de la referencia o del tiempo; volumen de sangre en el tejido,
+  improbable (modelos: pocos % y sentido contrario). Nadie ha medido el efecto en desaturación ni en el
+  recalentamiento. Referencias (1.er autor, año, DOI): Reynolds 1991 10.1093/bja/67.5.638; Schramm 1997
+  10.1007/BF03356574; Hynson 1992 10.1213/00000539-199212000-00013; Talke 2006 10.1007/s10877-006-9022-3;
+  Gudelunas 2024 10.1213/ANE.0000000000006755; McEwen 2009 10.1088/0967-3334/30/9/001; MacLeod 2005
+  10.1111/j.1365-2044.2004.04033.x; Kim 1986 PMID 3777465; Schmitt 1991 10.1109/10.137285; Mannheimer 1997
+  10.1109/10.554761; Sfareni 1997 10.1016/s0167-4838(97)00042-3; Barker 1993
+  10.1097/00000542-199308000-00009; presión: Teng 2004 10.1088/0967-3334/25/5/020; Liu 2018
+  10.3390/s18113632; Sirkiä 2024 10.1016/j.bea.2024.100123; Bucher 1994 10.1016/s0140-6736(94)90238-0.
+  **Ensayo de presión (propuesto a Alex, sin fijar):** un dedo cargado y sus dos vecinos de la misma mano como
+  referencia (entre dedos de una mano el retraso es de 0-4 s), la otra mano sin tocar; manos calientes y quietas
+  a la altura del corazón; escalones sin carga / carga / sin carga de 2 min por reloj; niveles de unos 20, 40 y
+  80 mmHg; primero respirando normal y, solo si sale algo, con ciclos de apnea por reloj. Pendiente de Alex: cómo
+  aplicar la presión (pesos sobre la sonda o manguito con manómetro) y el criterio. Lo publicado: menos de 2
+  puntos por debajo de la presión diastólica, y en un dedo con manguito la lectura sube con la presión (Sirkiä
+  2024); en neonatos, 50 mmHg sobre el sensor da errores de más del 3 % en uno de cada cuatro (Bucher 1994).
+  Sin commitear.
+
+- **[desarrollo] 2026-12-03 — Visor de la flota: selector WAVEFORM (PPG_DISP, u OT IR + OT RED en dos ejes
+  izquierdos); ensayo de altura de la mano propuesto.** (1) Alex: el rango de R ya se guardaba en
+  `fleet_ppg_viewer.ini` (commit `800335a`); a mano se puso `r=0.4:1.2` en las seis tarjetas (el `.ini` no se
+  versiona). (2) Alex propone un ensayo nuevo: una mano arriba y la otra abajo, sin apneas (levantar la mano
+  sube el PI). Buscado: no se había hecho. Mejoras propuestas y criterio fijado antes de medir: 2 min por tramo
+  y por reloj, reposo en el reposabrazos entre posturas (reposo / izq. arriba + der. abajo / reposo / izq. abajo
+  + der. arriba / reposo, 10 min), manos apoyadas y no sostenidas, alturas apuntadas en cm (unos 8 mmHg por
+  cada 10 cm), cables con holgura; medida = mediana de SpO2 de los últimos 90 s de cada postura menos la media
+  de los dos reposos que la rodean, con r >= 0,98; hay efecto si es de 1 punto o más, con signo contrario arriba
+  y abajo, en las dos manos. Sin grabar todavía. (3) Alex observa en vivo que al subir la mano derecha el PI de
+  los tres dedos sube, pero el del índice (73FC, el de más PI) se hunde, y la onda con él. Contestado: el visor
+  dibuja `PPG_DISP` (OT del infrarrojo, filtrada e invertida, sin normalizar) y el PI sale de la misma OT, así
+  que ni RF ni RG ni la corriente del LED lo explican; el PI no tiene tope (20 % solo invalida el SpO2); en la
+  sesión de las 13:33 ese canal iba a 0,40 V de mediana en V_TIA (umbral 0,75 V) con RF en 50 k. Hipótesis sin
+  comprobar (no hay nada grabado): con la mano alta la presión dentro del dedo cae por debajo de la que hace la
+  pinza, como en un tensiómetro; pruebas propuestas: bajar la mano despacio, mirar V_TIA, cambiar el sensor de
+  dedo. (4) A petición de Alex, y elegido por él frente a sustituir PPG_DISP: **selector WAVEFORM** en la barra
+  del visor, guardado en el `.ini` (`waveform=ppg|ot`). La vista OT dibuja la OT de cada LED tal cual (campos 31
+  y 32 de `$M4`, en ppm): infrarrojo en el eje izquierdo del plot, rojo en un segundo eje izquierdo por fuera;
+  PI y R siguen en las dos vistas. El zoom guarda dos partes más por tarjeta (`ot_ir`, `ot_red`); el eje de la
+  onda tiene un rango por vista y el de la vista que no está en pantalla se conserva; la `A` solo toca lo que
+  está en pantalla. Coste avisado: tras un escalón de nivel la escala automática aplasta el pulso hasta que el
+  escalón sale de pantalla. `pulsenest/fleet_trace.py` (`ot_ir`, `ot_red`), `tools/fleet_ppg_viewer.py`,
+  `pulsenest_lab_spec.md` §4.11, `test_pulsenest/fleet_ppg_viewer_test.py` 133/133 (12 nuevas),
+  `pulsenest_recorder_gui_test.py` 93/93; las dos vistas comprobadas en una imagen sin mostrar ventana. Sin
+  probar con tarjetas reales. Sin commitear.
+
+- **[desarrollo] 2026-12-03 — Visor de la flota, vista OT: un solo eje para OT IR y OT RED (Alex: «que utilicen
+  el mismo escalado y el mismo eje Y»).** Sustituye a la versión de dos ejes izquierdos del bloque anterior (no
+  llegó a commitearse): el rojo es una segunda curva en la misma vista del plot; la etiqueta del eje hace de
+  leyenda con cada nombre en su color; el zoom guarda una sola parte, `ot` (en ppm), en lugar de `ot_ir` y
+  `ot_red`. Coste medido en la sesión de las 13:33 (seis dedos): OT IR 50-81 ppm, OT RED 28-64 ppm (0,5 a 1,1
+  del infrarrojo), así que con escala automática el pulso del infrarrojo ocupa del 2 al 10 % de la altura de la
+  banda. Avisado a Alex; pendiente de que lo vea con las tarjetas y decida si se queda así.
+  `tools/fleet_ppg_viewer.py`, `pulsenest_lab_spec.md` §4.11, `test_pulsenest/fleet_ppg_viewer_test.py` 133/133;
+  vista comprobada en una imagen sin mostrar ventana. Sin commitear.
